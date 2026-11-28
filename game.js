@@ -1,6 +1,6 @@
 // game.js – Haupt-Game-Loop, bringt alle Module zusammen
 
-import { Stickman } from "./modules/stickman.js?v=32";
+import { Stickman } from "./modules/stickman.js?v=40";
 import {
   applyGravity,
   applyMovement,
@@ -10,11 +10,11 @@ import {
   getCurrentSurface,
   JUMP_FORCE,
   DEFAULT_GRAVITY,
-} from "./modules/physics.js?v=32";
-import { loadLevel, getTotalLevels } from "./modules/level.js?v=32";
-import { LearnSystem } from "./modules/learn.js?v=32";
-import { UI, setupTouchControls } from "./modules/ui.js?v=32";
-import { AudioManager } from "./modules/audio.js?v=32";
+} from "./modules/physics.js?v=40";
+import { loadLevel, getTotalLevels } from "./modules/level.js?v=40";
+import { LearnSystem } from "./modules/learn.js?v=40";
+import { UI, setupTouchControls } from "./modules/ui.js?v=40";
+import { AudioManager } from "./modules/audio.js?v=40";
 
 // ─── Canvas Setup ──────────────────────────────────────────
 const canvas = document.getElementById("gameCanvas");
@@ -104,6 +104,24 @@ learnSystem.onAnswer = (correct) => {
     audio.playWrong();
   }
 };
+
+// ─── 3D-Darstellung (Levels mit view: "3d") ───────────────
+// Three.js kommt vom CDN – wird nachgeladen, damit das Spiel ohne Internet
+// (oder ohne WebGL) einfach in 2D weiterläuft.
+let world3d = null;
+let use3D = false;
+import("./modules/render3d.js?v=12")
+  .then((m) => {
+    world3d = new m.World3D(document.getElementById("game-container"), canvas);
+    // Level wurde gestartet, bevor 3D fertig geladen war → jetzt umschalten
+    if (level && level.view === "3d" && gameState === "playing") {
+      use3D = true;
+      world3d.build(level);
+    }
+  })
+  .catch((err) => {
+    console.warn("3D nicht verfügbar – Spiel läuft in 2D weiter.", err);
+  });
 
 // ─── Save / Load ───────────────────────────────────────────
 function saveProgress() {
@@ -218,7 +236,9 @@ function startLevel(id) {
   colorStones = (level.colorStones || []).map((s) => ({ ...s, used: false }));
   tint = null;
   ui.setBowVisible(!!level.bow);
-  audio.startMusic(level.theme);
+  use3D = !!(world3d && level.view === "3d");
+  if (use3D) world3d.build(level);
+  audio.startMusic(level.music || level.theme);
 }
 
 function resetAll() {
@@ -1197,6 +1217,10 @@ function render() {
 
   ctx.clearRect(0, 0, GAME_W, GAME_H);
 
+  const show3D =
+    use3D && (gameState === "playing" || gameState === "levelComplete");
+  if (world3d && world3d.visible !== show3D) world3d.setVisible(show3D);
+
   if (gameState === "menu") {
     drawMenu();
     return;
@@ -1209,6 +1233,11 @@ function render() {
 
   if (gameState === "gameOver") {
     drawGameOver();
+    return;
+  }
+
+  if (show3D) {
+    render3D();
     return;
   }
 
@@ -1286,8 +1315,22 @@ function render() {
   }
 }
 
+// 3D-Frame: Szene rendert WebGL, das 2D-Canvas liegt transparent darüber
+// und zeigt nur noch HUD-Elemente und Overlays.
+function render3D() {
+  world3d.render({ player, gameState, keys });
+
+  drawFloatTexts((x, y) => world3d.project(x, y));
+
+  ui.updateHUD(score, `Level ${level.id}: ${level.name}`);
+  ui.drawPhysicsInfo(ctx, player);
+
+  if (gameState === "levelComplete") drawLevelComplete();
+}
+
 // Schwebende "+15" / "−1" / "= 4" Texte (Weltkoordinaten)
-function drawFloatTexts() {
+// `toScreen` rechnet Weltkoordinaten in Bildschirmkoordinaten um (3D-Kamera)
+function drawFloatTexts(toScreen = (x, y) => ({ x: x - camera, y })) {
   if (floatTexts.length === 0) return;
   ctx.save();
   ctx.textAlign = "center";
@@ -1295,7 +1338,8 @@ function drawFloatTexts() {
   ctx.fillStyle = "#fff";
   for (const f of floatTexts) {
     ctx.globalAlpha = Math.min(1, f.life / 30);
-    ctx.fillText(f.text, f.x - camera, f.y);
+    const p = toScreen(f.x, f.y);
+    ctx.fillText(f.text, p.x, p.y);
   }
   ctx.restore();
 }
@@ -1420,7 +1464,8 @@ function drawGameOver() {
 function drawLevelComplete() {
   levelCompleteTimer++;
 
-  ctx.fillStyle = "rgba(0,0,0,0.8)";
+  // In 3D etwas heller abdunkeln, damit Konfetti & Kamerafahrt sichtbar bleiben
+  ctx.fillStyle = use3D ? "rgba(0,0,0,0.5)" : "rgba(0,0,0,0.8)";
   ctx.fillRect(0, 0, GAME_W, GAME_H);
 
   // Overlay immer mittig im Canvas anzeigen (ohne Kamera-Offset)

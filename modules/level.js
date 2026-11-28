@@ -6,6 +6,8 @@ export const LEVELS = [
     id: 1,
     name: "Tutorial",
     theme: "normal",
+    view: "3d", // wird mit Three.js räumlich dargestellt (Physik bleibt 2D)
+    music: "homecoming", // gleitendes Neo-Soul-Pad statt Chiptune
     spawnX: 50,
     spawnY: 300,
     platforms: [
@@ -53,6 +55,9 @@ export const LEVELS = [
     id: 6,
     name: "Weltraum/Mond",
     theme: "space",
+    view: "3d", // Mondkrater in 3D (Physik bleibt 2D)
+    look3d: "moon", // Astronaut, Mondbasis, Erde am Himmel
+    music: "moon", // "Schwerelos"
     spawnX: 100,
     spawnY: 300,
     gravity: 0.15, // sehr geringe Schwerkraft
@@ -99,6 +104,8 @@ export const LEVELS = [
     id: 2,
     name: "Eishöhle",
     theme: "ice",
+    view: "3d", // Eishöhle in 3D (Physik bleibt 2D)
+    music: "icecave", // "Eiskristall" – gleitendes Pad mit Glocken
     spawnX: 50,
     spawnY: 300,
     platforms: [
@@ -144,6 +151,9 @@ export const LEVELS = [
     id: 3,
     name: "Sprungturm",
     theme: "normal",
+    view: "3d", // 3D über den Wolken (Physik bleibt 2D)
+    look3d: "tower", // eigenes 3D-Theme, 2D-Theme bleibt "normal"
+    music: "tower", // "Aufwind" – Bass steigt wie der Turm
     spawnX: 50,
     spawnY: 300,
     platforms: [
@@ -201,6 +211,9 @@ export const LEVELS = [
     id: 4,
     name: "Wall-E findet Eve",
     theme: "walle",
+    view: "3d", // Schrottplatz in 3D (Physik bleibt 2D)
+    look3d: "junkyard", // eigener Roboter "Schrotti" + Ziel "Lumi"
+    music: "junkyard", // "Schrottplatz-Serenade"
     spawnX: 50,
     spawnY: 300,
     platforms: [
@@ -267,6 +280,9 @@ export const LEVELS = [
     id: 5,
     name: "Minecraft Turm",
     theme: "minecraft",
+    view: "3d", // Blockwelt in 3D (Physik bleibt 2D)
+    look3d: "voxel", // eigene Figur "Kumpel" + Schatztruhe als Ziel
+    music: "voxel", // "Blockwelt"
     spawnX: 250,
     spawnY: 300,
     worldTop: -700,

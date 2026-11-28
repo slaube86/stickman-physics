@@ -1,5 +1,207 @@
 // audio.js – Prozedurales Audio: Sound-Effekte + Chiptune-Musik
 
+// ─── "Homecoming" (Level 1) ─────────────────────────────────
+// Akkordfolge in B-Dur, 76 BPM, 7 Takte:
+//   Bb | F/A Gm | C7/E F | Bb Gb | Gb Ebm | Bb/F F7 | Bb
+// Vier Stimmen, jede EINE gehaltene Note, die vor jedem Akkordwechsel
+// in ihren nächsten Ton gleitet. Werte aus der MIDI-Vorlage ausgelesen:
+// [Gleitbeginn, Ankunft (in Schlägen), Zielton (MIDI)]
+const HOMECOMING = {
+  bpm: 76,
+  beats: 28,
+  voices: [
+    { start: 62, glides: [[3.22, 3.95, 65], [5.24, 5.95, 67], [9.24, 9.95, 65], [13.26, 13.91, 66], [19.26, 19.91, 65], [21.24, 21.95, 63], [23.26, 23.91, 62]] },
+    { start: 58, glides: [[3.24, 3.95, 60], [5.24, 5.95, 62], [7.24, 7.95, 60], [11.24, 11.95, 62], [13.26, 13.91, 61], [17.24, 17.95, 63], [19.26, 19.91, 62], [21.24, 21.95, 60], [23.24, 23.95, 58]] },
+    { start: 53, glides: [[5.22, 5.97, 58], [9.26, 9.91, 57], [11.26, 11.91, 58], [21.26, 21.91, 57], [23.22, 23.97, 53]] },
+    { start: 46, glides: [[3.26, 3.91, 45], [5.24, 5.95, 43], [7.22, 7.95, 40], [9.26, 9.91, 41], [11.22, 11.97, 46], [13.22, 13.97, 42], [17.22, 17.95, 39], [19.24, 19.95, 41], [23.22, 23.97, 46]] },
+  ],
+  // Schlagzeug pro Takt in 16teln: Schritt → Lautstärke
+  kick: { 0: 1, 7: 0.55, 10: 0.85 },
+  snare: { 4: 1, 9: 0.16, 12: 1, 15: 0.22 },
+};
+
+// ─── "Eiskristall" (Level 2) ────────────────────────────────
+// Eigenes Stück im selben Stil: E-Moll mit kühlen lydischen Farben,
+// absteigender Bass, 72 BPM, 8 Takte. Eine Zeile pro Stimme, jeweils
+// [Schlag, Zielton] – die Glides werden daraus berechnet (glidesFrom).
+//   Em9 | Dmaj9 | Cmaj7#11 | B7sus4 B7 | Am7 | Gmaj7 | Cmaj7 B7 | Em9
+const ICE_CHANGES = {
+  top: [[0, 66], [4, 64], [8, 66], [16, 67], [20, 66], [24, 67], [26, 66]],
+  v2: [[0, 62], [4, 61], [8, 59], [12, 57], [16, 60], [20, 59], [26, 57], [28, 62]],
+  v3: [[0, 55], [4, 54], [8, 52], [14, 51], [16, 52], [20, 50], [24, 52], [26, 51], [28, 55]],
+  bass: [[0, 52], [4, 50], [8, 48], [12, 47], [16, 45], [20, 43], [24, 48], [26, 47], [28, 52]],
+};
+
+// Glide-Zeitpunkte wie in der Homecoming-Vorlage: größere Sprünge gleiten
+// länger, Ankunft knapp vor dem Akkordwechsel
+// `slow` streckt die Gleitbewegungen (z. B. 1.8 für schwereloses Schweben)
+function glidesFrom(changes, slow = 1) {
+  const start = changes[0][1];
+  const glides = [];
+  let prev = start;
+  for (const [beat, midi] of changes.slice(1)) {
+    if (midi === prev) continue;
+    const len = Math.min(0.8, 0.3 + Math.abs(midi - prev) * 0.07) * slow;
+    glides.push([beat - 0.05 - len, beat - 0.05, midi]);
+    prev = midi;
+  }
+  return { start, glides };
+}
+
+const EISKRISTALL = {
+  bpm: 72,
+  beats: 32,
+  voices: [ICE_CHANGES.top, ICE_CHANGES.v2, ICE_CHANGES.v3, ICE_CHANGES.bass].map((c) => glidesFrom(c)),
+  detune: 9,
+  filter: 1900,
+  voiceGain: 0.05,
+  bassGain: 0.06,
+  subGain: 0.28,
+  reverb: 0.5,
+  reverbSeconds: 3.6,
+  // Halftime-Groove: Kick auf 1, Rimshot auf 3, leiser Shaker
+  kick: { 0: 0.8, 10: 0.45 },
+  snare: {},
+  rim: { 8: 1, 15: 0.3 },
+  hats: { open: -1, levels: [0.45, 0.3, 0.16] },
+  fill: false,
+  // Glockentöne wie Eiskristalle: [16tel, Stimme (0 = oben), Oktavierung]
+  bells: {
+    level: 0.11,
+    patterns: [
+      [[0, 0, 12], [3, 1, 12], [6, 0, 24], [10, 2, 24], [13, 1, 12]],
+      [[2, 0, 24], [7, 2, 12], [11, 0, 12], [14, 1, 24]],
+    ],
+  },
+};
+
+// ─── "Aufwind" (Level 3, Sprungturm) ────────────────────────
+// G-Dur, 84 BPM, 8 Takte. Der Bass steigt Takt für Takt eine Oktave
+// hinauf (wie der Turm); am Loop-Ende gleiten alle Stimmen zurück nach
+// unten – der Sprung vom Turm.
+//   Gmaj7 | Am7 | Bm7 | Cmaj7#11 Cmaj7 | Dadd9 | Em(add9) | F#ø7 D7/F# | G6/9
+const TOWER_CHANGES = {
+  top: [[0, 62], [4, 64], [8, 66], [14, 67], [16, 69], [20, 71], [24, 72], [26, 74], [32, 62]],
+  v2: [[0, 59], [4, 60], [8, 62], [12, 64], [20, 66], [24, 64], [26, 66], [32, 59]],
+  v3: [[0, 54], [4, 55], [8, 57], [12, 59], [16, 57], [20, 55], [24, 57], [26, 60], [28, 59], [32, 54]],
+  bass: [[0, 43], [4, 45], [8, 47], [12, 48], [16, 50], [20, 52], [24, 54], [28, 55], [32, 43]],
+};
+
+const AUFWIND = {
+  bpm: 84,
+  beats: 32,
+  voices: [TOWER_CHANGES.top, TOWER_CHANGES.v2, TOWER_CHANGES.v3, TOWER_CHANGES.bass].map((c) => glidesFrom(c)),
+  filter: 1700,
+  swing: 0.25,
+  kick: { 0: 1, 6: 0.45, 10: 0.8 },
+  snare: { 4: 1, 12: 1, 15: 0.2 },
+  // Treppen-Arpeggio am Taktende, immer aufsteigend (Zupf-Klang)
+  bells: {
+    timbre: "pluck",
+    level: 0.075,
+    patterns: [
+      [[12, 2, 12], [13, 1, 12], [14, 0, 12], [15, 1, 24]],
+      [[14, 0, 12], [15, 1, 24]],
+    ],
+  },
+};
+
+// ─── "Schrottplatz-Serenade" (Level 4) ──────────────────────
+// F-Dur, 70 BPM, nostalgisch: wie eine alte Spieluhr, die zwischen dem
+// Schrott weiterspielt. Leichtes Bandleiern + Vinyl-Knistern.
+//   Fmaj9 | Dm9 | Bbmaj7 | C9sus4 C7 | Am7 | Dm7 | Gm9 | C7sus4 C7
+const JUNK_CHANGES = {
+  top: [[0, 67], [4, 65], [14, 67], [16, 72], [24, 69], [28, 67]],
+  v2: [[0, 64], [8, 62], [14, 64], [20, 65], [30, 64]],
+  v3: [[0, 57], [12, 58], [16, 55], [20, 57], [24, 58], [32, 57]],
+  bass: [[0, 53], [4, 50], [8, 46], [12, 48], [16, 45], [20, 50], [24, 43], [28, 48], [32, 53]],
+};
+
+const SERENADE = {
+  bpm: 70,
+  beats: 32,
+  voices: [JUNK_CHANGES.top, JUNK_CHANGES.v2, JUNK_CHANGES.v3, JUNK_CHANGES.bass].map((c) => glidesFrom(c)),
+  filter: 1300,
+  swing: 0.38,
+  wobble: 9, // Cent – leiernde Bandmaschine
+  crackle: 0.05,
+  kick: { 0: 0.85, 7: 0.35, 10: 0.65 },
+  snare: { 4: 0.75, 12: 0.75 },
+  hats: { open: -1, levels: [0.5, 0.35, 0.15] },
+  // Spieluhr-Melodie aus den Akkordtönen
+  bells: {
+    level: 0.085,
+    patterns: [
+      [[0, 0, 12], [3, 1, 12], [6, 0, 12], [8, 2, 24], [11, 0, 12]],
+      [[0, 1, 12], [4, 0, 12], [7, 1, 24], [10, 0, 24]],
+    ],
+  },
+};
+
+// ─── "Blockwelt" (Level 5) ──────────────────────────────────
+// A-Dur, 80 BPM, hüpfend und neugierig. Laufendes Pixel-Arpeggio
+// (Rechteckwelle) als kleiner Gruß an Chiptune.
+//   A | E/G# | F#m7 | Dadd9 | A/C# | Bm7 | Dmaj7 | Esus4 E
+const VOXEL_CHANGES = {
+  top: [[0, 64], [20, 66], [28, 64]],
+  v2: [[0, 61], [4, 59], [8, 61], [12, 62], [16, 61], [20, 62], [24, 61], [28, 59], [32, 61]],
+  v3: [[0, 57], [4, 56], [8, 57], [30, 56], [32, 57]],
+  bass: [[0, 45], [4, 44], [8, 42], [12, 50], [16, 49], [20, 47], [24, 50], [28, 52], [32, 45]],
+};
+
+const BLOCKWELT = {
+  bpm: 80,
+  beats: 32,
+  voices: [VOXEL_CHANGES.top, VOXEL_CHANGES.v2, VOXEL_CHANGES.v3, VOXEL_CHANGES.bass].map((c) => glidesFrom(c)),
+  filter: 1600,
+  swing: 0.15,
+  kick: { 0: 1, 8: 0.7, 11: 0.4 },
+  snare: { 4: 0.9, 12: 0.9 },
+  bells: {
+    timbre: "pixel",
+    level: 0.05,
+    patterns: [
+      [[0, 2, 12], [2, 1, 12], [4, 0, 12], [6, 1, 12], [8, 2, 12], [10, 1, 12], [12, 0, 12], [14, 0, 24]],
+      [[0, 2, 12], [2, 1, 12], [4, 0, 12], [6, 1, 24], [8, 0, 24], [10, 1, 12], [12, 2, 12], [14, 1, 12]],
+    ],
+  },
+};
+
+// ─── "Schwerelos" (Level 6, Mond) ───────────────────────────
+// E-Lydisch, 64 BPM, je Akkord zwei Takte, sehr lange Glides, viel Hall,
+// fast kein Schlagzeug – Glockentöne funkeln wie Sterne.
+//   Emaj9 | Cmaj7#11 | Amaj9 | B7sus4
+const MOON_CHANGES = {
+  top: [[0, 66], [4, 68], [8, 66], [12, 67], [16, 64], [20, 66], [24, 64], [28, 66]],
+  v2: [[0, 59], [24, 57], [32, 59]],
+  v3: [[0, 56], [8, 55], [16, 56], [24, 54], [32, 56]],
+  bass: [[0, 40], [8, 48], [16, 45], [24, 47], [32, 40]],
+};
+
+const SCHWERELOS = {
+  bpm: 64,
+  beats: 32,
+  voices: [MOON_CHANGES.top, MOON_CHANGES.v2, MOON_CHANGES.v3, MOON_CHANGES.bass].map((c) => glidesFrom(c, 1.8)),
+  detune: 12,
+  filter: 1300,
+  voiceGain: 0.055,
+  subGain: 0.3,
+  reverb: 0.7,
+  reverbSeconds: 5,
+  swing: 0,
+  introSteps: 64, // vier Takte nur Klangflächen
+  kick: { 0: 0.55 },
+  snare: {},
+  hats: { open: -1, levels: [0.22, 0.12, 0.05] },
+  fill: false,
+  bells: {
+    level: 0.075,
+    patterns: [[[2, 0, 24], [11, 1, 24]], [[6, 0, 24]], [[0, 2, 24], [9, 0, 36]], []],
+  },
+};
+
+const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
 export class AudioManager {
   constructor() {
     this.ctx = null; // AudioContext, wird bei erster Interaktion erstellt
@@ -172,6 +374,12 @@ export class AudioManager {
       skatepark: this._melodySkatepark.bind(this),
       numbers: this._melodyNumbers.bind(this),
       stoneage: this._melodyStoneage.bind(this),
+      homecoming: () => this._playGlideSong(HOMECOMING),
+      icecave: () => this._playGlideSong(EISKRISTALL),
+      tower: () => this._playGlideSong(AUFWIND),
+      junkyard: () => this._playGlideSong(SERENADE),
+      voxel: () => this._playGlideSong(BLOCKWELT),
+      moon: () => this._playGlideSong(SCHWERELOS),
     };
 
     const melodyFn = melodies[theme] || melodies.normal;
@@ -684,6 +892,398 @@ export class AudioManager {
             /* bereits gestoppt */
           }
         }
+      },
+    };
+  }
+
+  // --- Glide-Songs (Homecoming, Eiskristall) ---
+  // Gleitendes Vier-Stimmen-Pad mit Vibrato-Swell, Sub-Bass, Hall und Groove.
+  // Alles Klangliche ist über die Song-Daten einstellbar; die Standardwerte
+  // entsprechen Homecoming.
+  _playGlideSong(song) {
+    const ctx = this.ctx;
+    const H = {
+      wave: "sawtooth",
+      detune: 7,
+      filter: 1500,
+      voiceGain: 0.06,
+      bassGain: 0.075,
+      subGain: 0.32,
+      reverb: 0.35,
+      reverbSeconds: 2.8,
+      out: 0.8,
+      swing: 0.32,
+      introSteps: 32,
+      kick: {},
+      snare: {},
+      rim: {},
+      hats: { open: 14, levels: [0.75, 0.5, 0.22] },
+      fill: true,
+      bells: null,
+      wobble: 0,
+      crackle: 0,
+      ...song,
+    };
+    const BEAT = 60 / H.bpm;
+    const LOOP = H.beats * BEAT;
+    const t0 = ctx.currentTime + 0.1;
+    const bassIdx = H.voices.length - 1;
+    let running = true;
+
+    // Eigener Ausgang, damit Stoppen alles auf einmal abschneidet
+    const out = ctx.createGain();
+    out.gain.value = H.out;
+    out.connect(this.musicGain);
+
+    // Hall aus generierter Impulsantwort (abklingendes Rauschen)
+    const reverb = ctx.createConvolver();
+    const irLen = Math.floor(ctx.sampleRate * H.reverbSeconds);
+    const ir = ctx.createBuffer(2, irLen, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = ir.getChannelData(ch);
+      for (let i = 0; i < irLen; i++) {
+        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / irLen, 3.2);
+      }
+    }
+    reverb.buffer = ir;
+    const reverbGain = ctx.createGain();
+    reverbGain.gain.value = H.reverb;
+    reverb.connect(reverbGain);
+    reverbGain.connect(out);
+
+    // "Pumpen": Pad und Bass ducken kurz bei jeder Kick
+    const duck = ctx.createGain();
+    duck.connect(out);
+    duck.connect(reverb);
+
+    // Warmer Tiefpass mit langsamer Bewegung
+    const padFilter = ctx.createBiquadFilter();
+    padFilter.type = "lowpass";
+    padFilter.frequency.value = H.filter;
+    padFilter.Q.value = 0.8;
+    padFilter.connect(duck);
+    const filterLfo = ctx.createOscillator();
+    const filterLfoGain = ctx.createGain();
+    filterLfo.frequency.value = 0.06;
+    filterLfoGain.gain.value = H.filter * 0.3;
+    filterLfo.connect(filterLfoGain);
+    filterLfoGain.connect(padFilter.frequency);
+
+    const persistent = [filterLfo];
+
+    // Bandleiern: langsames, gemeinsames Schwanken der Tonhöhe
+    const wobbleGain = ctx.createGain();
+    wobbleGain.gain.value = H.wobble;
+    if (H.wobble) {
+      const wobbleLfo = ctx.createOscillator();
+      wobbleLfo.frequency.value = 0.45;
+      wobbleLfo.connect(wobbleGain);
+      persistent.push(wobbleLfo);
+    }
+
+    // Eine Stimme = zwei leicht verstimmte Oszillatoren + Vibrato-LFO
+    const voices = H.voices.map((v, i) => {
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0, t0);
+      gain.gain.linearRampToValueAtTime(i === bassIdx ? H.bassGain : H.voiceGain, t0 + 2.5);
+      gain.connect(padFilter);
+
+      const vibLfo = ctx.createOscillator();
+      vibLfo.frequency.value = 5.3 + i * 0.12;
+      const vibDepth = ctx.createGain(); // Tiefe in Cent
+      vibDepth.gain.value = 0;
+      vibLfo.connect(vibDepth);
+
+      const oscs = [-H.detune, H.detune].map((cents) => {
+        const o = ctx.createOscillator();
+        o.type = H.wave;
+        o.detune.value = cents;
+        o.frequency.setValueAtTime(midiToFreq(v.start), t0);
+        vibDepth.connect(o.detune);
+        if (H.wobble) wobbleGain.connect(o.detune);
+        o.connect(gain);
+        return o;
+      });
+      persistent.push(vibLfo, ...oscs);
+      return { ...v, oscs, vibDepth };
+    });
+
+    // Sub-Bass: Sinus eine Oktave unter der tiefsten Stimme, gleitet mit
+    const sub = ctx.createOscillator();
+    sub.type = "sine";
+    sub.frequency.setValueAtTime(midiToFreq(H.voices[bassIdx].start - 12), t0);
+    const subGain = ctx.createGain();
+    subGain.gain.setValueAtTime(0, t0);
+    subGain.gain.linearRampToValueAtTime(H.subGain, t0 + 2.5);
+    sub.connect(subGain);
+    subGain.connect(duck);
+    persistent.push(sub);
+
+    for (const o of persistent) o.start(t0);
+
+    // Weiche S-Kurve in der Tonhöhe (wie die Glides der Vorlage)
+    const glideCurve = (fromMidi, toMidi) => {
+      const n = 32;
+      const c = new Float32Array(n);
+      for (let k = 0; k < n; k++) {
+        const x = k / (n - 1);
+        const ease = x * x * (3 - 2 * x);
+        c[k] = midiToFreq(fromMidi + (toMidi - fromMidi) * ease);
+      }
+      return c;
+    };
+
+    // Einen kompletten Durchlauf der Akkordfolge vorausplanen
+    const scheduleLoop = (loopStart) => {
+      for (const v of voices) {
+        let prev = v.glides[v.glides.length - 1][2]; // = Starton (Loop ist nahtlos)
+        let holdStart = v.glides[v.glides.length - 1][1] - H.beats;
+        for (const [s, e, to] of v.glides) {
+          const ts = loopStart + s * BEAT;
+          const dur = (e - s) * BEAT;
+          for (const o of v.oscs) o.frequency.setValueCurveAtTime(glideCurve(prev, to), ts, dur);
+          if (v === voices[bassIdx]) {
+            sub.frequency.setValueCurveAtTime(glideCurve(prev - 12, to - 12), ts, dur);
+          }
+
+          // Vibrato schwillt am Ende langer Töne an und endet im Glide
+          if (s - holdStart >= 2.5) {
+            const d = v.vibDepth.gain;
+            d.setValueAtTime(0, ts - 2 * BEAT);
+            d.linearRampToValueAtTime(25, ts - 0.1 * BEAT);
+            d.linearRampToValueAtTime(0, ts + 0.3 * BEAT);
+          }
+          prev = to;
+          holdStart = e;
+        }
+      }
+    };
+
+    // Tonhöhe einer Stimme zu einem Schlag im Loop (nach Ankunft der Glides)
+    const pitchAt = (v, beat) => {
+      let m = v.start;
+      for (const [, e, to] of v.glides) if (beat >= e) m = to;
+      return m;
+    };
+
+    // ── Schlagzeug & Glocken ────────────────────────────────
+    const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const nd = noise.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+
+    const noiseHit = (t, filterType, freq, q, level, decay, dest) => {
+      const src = ctx.createBufferSource();
+      src.buffer = noise;
+      const f = ctx.createBiquadFilter();
+      f.type = filterType;
+      f.frequency.value = freq;
+      f.Q.value = q;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(level, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + decay);
+      src.connect(f);
+      f.connect(g);
+      g.connect(dest);
+      src.start(t, Math.random() * 0.5);
+      src.stop(t + decay + 0.02);
+      return g;
+    };
+
+    const kick = (t, vel) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(140, t);
+      o.frequency.exponentialRampToValueAtTime(42, t + 0.13);
+      g.gain.setValueAtTime(0.95 * vel, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+      o.connect(g);
+      g.connect(out);
+      o.start(t);
+      o.stop(t + 0.45);
+      // Pad und Bass weichen kurz aus
+      duck.gain.setTargetAtTime(1 - 0.45 * vel, t, 0.008);
+      duck.gain.setTargetAtTime(1, t + 0.06, 0.13);
+    };
+
+    const snare = (t, vel) => {
+      const g = noiseHit(t, "bandpass", 1900, 0.7, 0.5 * vel, 0.2, out);
+      if (vel > 0.5) g.connect(reverb); // nur die Hauptschläge hallen
+      const o = ctx.createOscillator();
+      const og = ctx.createGain();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(200, t);
+      o.frequency.exponentialRampToValueAtTime(140, t + 0.08);
+      og.gain.setValueAtTime(0.35 * vel, t);
+      og.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+      o.connect(og);
+      og.connect(out);
+      o.start(t);
+      o.stop(t + 0.13);
+    };
+
+    // Rimshot: kurzes, hölzernes Klicken mit Hall
+    const rim = (t, vel) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(1750, t);
+      o.frequency.exponentialRampToValueAtTime(900, t + 0.03);
+      g.gain.setValueAtTime(0.3 * vel, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+      o.connect(g);
+      g.connect(out);
+      g.connect(reverb);
+      o.start(t);
+      o.stop(t + 0.07);
+      noiseHit(t, "bandpass", 3200, 1.2, 0.18 * vel, 0.03, out);
+    };
+
+    const hat = (t, vel, open) =>
+      noiseHit(t, "highpass", 7500, 0.5, 0.16 * vel, open ? 0.28 : 0.045, out);
+
+    // Glocke per FM-Synthese: klarer Anschlag, langes Ausklingen im Hall
+    const bell = (t, midi, level) => {
+      const f = midiToFreq(midi);
+      const car = ctx.createOscillator();
+      const mod = ctx.createOscillator();
+      const modGain = ctx.createGain();
+      const g = ctx.createGain();
+      car.frequency.value = f;
+      mod.frequency.value = f * 3.5;
+      modGain.gain.setValueAtTime(f * 1.6, t);
+      modGain.gain.exponentialRampToValueAtTime(f * 0.05, t + 0.8);
+      mod.connect(modGain);
+      modGain.connect(car.frequency);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(level, t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + 1.8);
+      car.connect(g);
+      g.connect(out);
+      g.connect(reverb);
+      car.start(t);
+      mod.start(t);
+      car.stop(t + 1.85);
+      mod.stop(t + 1.85);
+    };
+
+    // Zupf-Klang: hell angerissen, Filter schließt schnell (wie eine Saite)
+    const pluck = (t, midi, level) => {
+      const f = midiToFreq(midi);
+      const o = ctx.createOscillator();
+      const lp = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      o.type = "sawtooth";
+      o.frequency.value = f;
+      lp.type = "lowpass";
+      lp.Q.value = 2;
+      lp.frequency.setValueAtTime(f * 6, t);
+      lp.frequency.exponentialRampToValueAtTime(f * 1.2, t + 0.25);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(level, t + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + 0.5);
+      o.connect(lp);
+      lp.connect(g);
+      g.connect(out);
+      g.connect(reverb);
+      o.start(t);
+      o.stop(t + 0.55);
+    };
+
+    // Pixel-Blip: kurze Rechteckwelle, leicht gefiltert
+    const pixel = (t, midi, level) => {
+      const o = ctx.createOscillator();
+      const lp = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      o.type = "square";
+      o.frequency.value = midiToFreq(midi);
+      lp.type = "lowpass";
+      lp.frequency.value = 3200;
+      g.gain.setValueAtTime(level, t);
+      g.gain.setValueAtTime(level * 0.6, t + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + 0.18);
+      o.connect(lp);
+      lp.connect(g);
+      g.connect(out);
+      g.connect(reverb);
+      o.start(t);
+      o.stop(t + 0.2);
+    };
+
+    // 16tel-Raster mit Swing; zu Beginn ein Intro nur mit Pad
+    const STEP = BEAT / 4;
+    const SWING = STEP * H.swing;
+    const stepsPerLoop = H.beats * 4;
+    const barsPerLoop = H.beats / 4;
+    let step = 0;
+    let loopsScheduled = 0;
+
+    const scheduler = (until) => {
+      if (!running) return;
+      while (t0 + loopsScheduled * LOOP < until + 1) {
+        scheduleLoop(t0 + loopsScheduled * LOOP);
+        loopsScheduled++;
+      }
+      while (true) {
+        const t = t0 + step * STEP + (step % 2 === 1 ? SWING : 0);
+        if (t >= until) break;
+        const inLoop = step % stepsPerLoop;
+        const bar = Math.floor(inLoop / 16);
+        const s = inLoop % 16;
+        const intro = step < H.introSteps;
+        const lastBar = bar === barsPerLoop - 1;
+
+        if (!intro) {
+          if (H.kick[s]) kick(t, H.kick[s]);
+          if (H.snare[s]) snare(t, H.snare[s]);
+          if (H.rim[s]) rim(t, H.rim[s]);
+          // kleiner Snare-Wirbel vor dem Neustart der Akkordfolge
+          if (H.fill && lastBar && s >= 13) snare(t, 0.25 + (s - 13) * 0.15);
+        }
+        if (step >= 16) {
+          const lv = H.hats.levels;
+          if (s === H.hats.open) hat(t, 0.8, true);
+          else hat(t, s % 4 === 0 ? lv[0] : s % 2 === 0 ? lv[1] : lv[2], false);
+        }
+        // Vinyl-Knistern: vereinzelte, winzige Klicks
+        if (H.crackle && Math.random() < 0.45) {
+          const ct = t + Math.random() * STEP;
+          noiseHit(ct, "highpass", 2500, 0.7, H.crackle * (0.3 + Math.random()), 0.006, out);
+        }
+        if (H.bells) {
+          const pattern = H.bells.patterns[bar % H.bells.patterns.length];
+          for (const [bs, vi, oct] of pattern) {
+            if (bs !== s) continue;
+            const midi = pitchAt(voices[vi], inLoop / 4) + oct;
+            const play = { pluck, pixel }[H.bells.timbre] || bell;
+            play(t, midi, H.bells.level * (0.7 + Math.random() * 0.3));
+          }
+        }
+        step++;
+      }
+    };
+
+    scheduler(ctx.currentTime + 1.2);
+    const schedulerId = setInterval(() => scheduler(ctx.currentTime + 1.2), 100);
+
+    return {
+      // für Offline-Rendering (Tests): alles bis Zeitpunkt `until` planen
+      scheduleUntil: scheduler,
+      stop() {
+        running = false;
+        clearInterval(schedulerId);
+        const now = ctx.currentTime;
+        out.gain.cancelScheduledValues(now);
+        out.gain.setValueAtTime(out.gain.value, now);
+        out.gain.linearRampToValueAtTime(0, now + 0.15);
+        for (const o of persistent) {
+          try {
+            o.stop(now + 0.2);
+          } catch {
+            /* bereits gestoppt */
+          }
+        }
+        setTimeout(() => out.disconnect(), 400);
       },
     };
   }
