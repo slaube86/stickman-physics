@@ -414,6 +414,102 @@ const STEINZEIT = {
   },
 };
 
+// ─── "Laborchaos" (Level 13, Schurken-Labor) ───────────────
+// C-Moll, 112 BPM, verschmitzt: Zupf-Staccato wie auf Zehenspitzen,
+// am Ende ein G7(b9), das schurkisch zurückzieht.
+//   Cm | Ab | Fm | G7 | Cm | Eb | Ab | G7b9
+const LAB_CHANGES = {
+  top: [[0, 67], [4, 68], [12, 67], [20, 70], [24, 72], [28, 71], [32, 67]],
+  v2: [[0, 63], [8, 65], [16, 63], [20, 67], [24, 68], [32, 63]],
+  v3: [[0, 60], [12, 59], [16, 60], [20, 63], [28, 65], [32, 60]],
+  bass: [[0, 48], [4, 44], [8, 41], [12, 43], [16, 48], [20, 51], [24, 44], [28, 43], [32, 48]],
+};
+
+const LABORCHAOS = {
+  bpm: 112,
+  beats: 32,
+  voices: [LAB_CHANGES.top, LAB_CHANGES.v2, LAB_CHANGES.v3, LAB_CHANGES.bass].map((c) => glidesFrom(c, 0.7)),
+  filter: 1500,
+  voiceGain: 0.04,
+  swing: 0.22,
+  kick: { 0: 1, 8: 0.7, 10: 0.5 },
+  snare: { 4: 0.8, 12: 0.8 },
+  hats: { open: 14, levels: [0.4, 0.25, 0.12] },
+  bells: {
+    timbre: "pluck",
+    level: 0.08,
+    patterns: [
+      [[0, 2, 12], [2, 2, 12], [3, 1, 12], [6, 0, 12], [8, 2, 12], [10, 1, 12], [12, 0, 24]],
+      [[0, 0, 12], [4, 1, 12], [6, 2, 12], [7, 1, 12], [12, 0, 24], [14, 2, 12]],
+    ],
+  },
+};
+
+// ─── "Urzeit" (Level 14, Dino-Insel) ────────────────────────
+// B-Dur, 96 BPM, abenteuerlich und weit: breite Akkorde, Taiko-Trommeln
+// wie ferne Schritte, Marimba-Läufe wie tropfender Dschungel.
+//   Bb | Gm | Eb | F | Bb/D | Eb | Cm9 | F7sus4 F7
+const DINO_CHANGES = {
+  top: [[0, 74], [8, 75], [12, 72], [16, 74], [20, 75], [24, 74], [28, 72], [32, 74]],
+  v2: [[0, 70], [12, 69], [16, 70], [30, 69], [32, 70]],
+  v3: [[0, 65], [4, 67], [12, 65], [20, 67], [24, 63], [32, 65]],
+  bass: [[0, 46], [4, 43], [8, 51], [12, 53], [16, 50], [20, 51], [24, 48], [28, 53], [32, 46]],
+};
+
+const URZEIT = {
+  bpm: 96,
+  beats: 32,
+  voices: [DINO_CHANGES.top, DINO_CHANGES.v2, DINO_CHANGES.v3, DINO_CHANGES.bass].map((c) => glidesFrom(c)),
+  filter: 1700,
+  voiceGain: 0.05,
+  reverb: 0.45,
+  reverbSeconds: 3,
+  swing: 0.12,
+  taiko: { 0: 1, 8: 0.7, 14: 0.45 },
+  kick: { 0: 0.5 },
+  snare: { 4: 0.65, 12: 0.65 },
+  hats: { open: -1, levels: [0.25, 0.15, 0.08] },
+  bells: {
+    timbre: "marimba",
+    level: 0.1,
+    patterns: [
+      [[0, 2, 12], [2, 1, 12], [4, 0, 12], [6, 1, 12], [8, 0, 24], [11, 1, 12], [14, 2, 12]],
+      [[0, 0, 12], [3, 1, 12], [6, 2, 12], [10, 0, 24], [12, 1, 24]],
+    ],
+  },
+};
+
+// ─── "Gewitter" (Level 15, Gewitterwald) ────────────────────
+// E-Moll, 126 BPM, treibend und elektrisch: schnelle Pixel-Arpeggios
+// wie springende Funken, kräftiges Schlagzeug.
+//   Em | C | G | D | Em | C | Am | B7
+const STORM_CHANGES = {
+  top: [[0, 71], [4, 72], [8, 74], [12, 74], [16, 71], [20, 72], [24, 72], [28, 71], [32, 71]],
+  v2: [[0, 67], [4, 67], [8, 67], [12, 66], [16, 67], [24, 69], [28, 66], [32, 67]],
+  v3: [[0, 64], [4, 64], [8, 62], [12, 62], [16, 64], [24, 64], [28, 63], [32, 64]],
+  bass: [[0, 40], [4, 48], [8, 43], [12, 50], [16, 40], [20, 48], [24, 45], [28, 47], [32, 40]],
+};
+
+const GEWITTER = {
+  bpm: 126,
+  beats: 32,
+  voices: [STORM_CHANGES.top, STORM_CHANGES.v2, STORM_CHANGES.v3, STORM_CHANGES.bass].map((c) => glidesFrom(c, 0.6)),
+  filter: 1800,
+  voiceGain: 0.04,
+  swing: 0.05,
+  kick: { 0: 1, 6: 0.5, 8: 0.9, 11: 0.4 },
+  snare: { 4: 1, 12: 1 },
+  hats: { open: 14, levels: [0.6, 0.45, 0.3] },
+  bells: {
+    timbre: "pixel",
+    level: 0.05,
+    patterns: [
+      [[0, 2, 12], [1, 1, 12], [2, 0, 12], [3, 1, 12], [4, 2, 24], [6, 1, 24], [8, 0, 24], [10, 1, 12], [12, 2, 12], [14, 0, 24]],
+      [[0, 0, 24], [2, 1, 12], [4, 2, 12], [6, 0, 12], [8, 1, 24], [9, 0, 24], [12, 2, 12], [14, 1, 12]],
+    ],
+  },
+};
+
 const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
 export class AudioManager {
@@ -510,6 +606,120 @@ export class AudioManager {
     osc.stop(t + 0.15);
   }
 
+  // Blitzschuss: knisterndes Zischen, das schnell nach unten fällt
+  playZap() {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = "square";
+    o.frequency.setValueAtTime(1800, t);
+    o.frequency.exponentialRampToValueAtTime(120, t + 0.25);
+    g.gain.setValueAtTime(0.18, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+    o.connect(g);
+    g.connect(this.sfxGain);
+    o.start(t);
+    o.stop(t + 0.3);
+    const buf = ctx.createBuffer(1, ctx.sampleRate * 0.25, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() < 0.08 ? Math.random() * 2 - 1 : 0; // Knistern
+    const n = ctx.createBufferSource();
+    n.buffer = buf;
+    const hp = ctx.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.value = 2500;
+    const ng = ctx.createGain();
+    ng.gain.value = 0.35;
+    n.connect(hp);
+    hp.connect(ng);
+    ng.connect(this.sfxGain);
+    n.start(t);
+  }
+
+  // Donner: tiefes, rollendes Grollen
+  playThunder() {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const len = 2.2;
+    const buf = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < d.length; i++) {
+      last = last * 0.97 + (Math.random() * 2 - 1) * 0.03; // gebremstes Rauschen = Grollen
+      d[i] = last * 6;
+    }
+    const n = ctx.createBufferSource();
+    n.buffer = buf;
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 220;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.7, t + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    n.connect(lp);
+    lp.connect(g);
+    g.connect(this.sfxGain);
+    n.start(t);
+  }
+
+  // T-Rex-Brüllen: tiefes, rauhes Grollen (Sägezahn + gefiltertes Rauschen)
+  playRoar() {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const out = ctx.createGain();
+    out.gain.setValueAtTime(0, t);
+    out.gain.linearRampToValueAtTime(0.5, t + 0.12);
+    out.gain.setValueAtTime(0.5, t + 0.7);
+    out.gain.exponentialRampToValueAtTime(0.001, t + 1.4);
+    out.connect(this.sfxGain);
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(500, t);
+    lp.frequency.linearRampToValueAtTime(1400, t + 0.3);
+    lp.frequency.exponentialRampToValueAtTime(300, t + 1.3);
+    lp.connect(out);
+    for (const [f, d] of [[70, 0], [104, 12]]) {
+      const o = ctx.createOscillator();
+      o.type = "sawtooth";
+      o.frequency.setValueAtTime(f, t);
+      o.frequency.linearRampToValueAtTime(f * 1.3, t + 0.3);
+      o.frequency.exponentialRampToValueAtTime(f * 0.7, t + 1.3);
+      o.detune.value = d;
+      // Rauheit: schnelles Zittern der Tonhöhe
+      const lfo = ctx.createOscillator();
+      const lg = ctx.createGain();
+      lfo.frequency.value = 28;
+      lg.gain.value = f * 0.25;
+      lfo.connect(lg);
+      lg.connect(o.frequency);
+      o.connect(lp);
+      o.start(t);
+      lfo.start(t);
+      o.stop(t + 1.45);
+      lfo.stop(t + 1.45);
+    }
+    const buf = ctx.createBuffer(1, ctx.sampleRate * 1.4, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const n = ctx.createBufferSource();
+    n.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = 600;
+    bp.Q.value = 0.8;
+    const ng = ctx.createGain();
+    ng.gain.value = 0.35;
+    n.connect(bp);
+    bp.connect(ng);
+    ng.connect(out);
+    n.start(t);
+  }
+
   playBounce() {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
@@ -600,6 +810,9 @@ export class AudioManager {
       halfpipe: () => this._playGlideSong(HALFPIPE),
       zahlenreise: () => this._playGlideSong(ZAHLENREISE),
       steinzeit: () => this._playGlideSong(STEINZEIT),
+      laborchaos: () => this._playGlideSong(LABORCHAOS),
+      urzeit: () => this._playGlideSong(URZEIT),
+      gewitter: () => this._playGlideSong(GEWITTER),
     };
 
     const melodyFn = melodies[theme] || melodies.normal;

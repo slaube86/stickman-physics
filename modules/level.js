@@ -845,6 +845,216 @@ export const LEVELS = [
       },
     ],
   },
+
+  // Level 13 – Schurken-Labor
+  // Geheimes Labor in einem Vulkan: Förderbänder (Relativbewegung), Lava
+  // (Konvektion) und als Ziel eine Rakete (Rückstoß). Die Gegner sind
+  // tollpatschige Laborhelfer ("Knubbel"), die man wegkickt.
+  {
+    id: 13,
+    name: "Schurken-Labor",
+    theme: "lab",
+    view: "3d", // Vulkan-Labor in 3D (Physik bleibt 2D)
+    music: "laborchaos", // "Laborchaos"
+    spawnX: 50,
+    spawnY: 300,
+    platforms: [
+      // ─── Sektion 1: Eingangsschleuse ────────────────────────
+      { x: 0,    y: 370, w: 320, h: 30, surface: "normal" },
+      // ─── Sektion 2: Förderband-Halle ────────────────────────
+      // `conveyor`: so viele Pixel pro Bild schiebt das Band alles darauf mit
+      { x: 380,  y: 370, w: 380, h: 30, surface: "normal", conveyor: 1.4 },
+      { x: 470,  y: 305, w: 90,  h: 15, surface: "normal", conveyor: -1.0 },
+      { x: 620,  y: 255, w: 90,  h: 15, surface: "normal" },
+      // ─── Sektion 3: Lava-Graben ─────────────────────────────
+      { x: 800,  y: 320, w: 80,  h: 15, surface: "normal" },
+      { x: 930,  y: 280, w: 90,  h: 15, surface: "normal", conveyor: 1.2 },
+      { x: 1065, y: 320, w: 80,  h: 15, surface: "normal" },
+      // ─── Sektion 4: Gegenband-Halle ─────────────────────────
+      { x: 1160, y: 370, w: 420, h: 30, surface: "normal", conveyor: -1.8 },
+      { x: 1500, y: 365, w: 55,  h: 10, surface: "trampolin" },
+      { x: 1580, y: 255, w: 90,  h: 15, surface: "normal" },
+      { x: 1720, y: 300, w: 100, h: 15, surface: "normal", conveyor: 1.5 },
+      // ─── Sektion 5: Startrampe ──────────────────────────────
+      { x: 1870, y: 370, w: 480, h: 30, surface: "normal" },
+      { x: 2080, y: 330, w: 160, h: 40, surface: "normal" },
+    ],
+    coins: [
+      { x: 160,  y: 340 },
+      { x: 515,  y: 280 },
+      { x: 665,  y: 230 },
+      { x: 700,  y: 340 },
+      { x: 840,  y: 295 },
+      { x: 975,  y: 255 },
+      { x: 1105, y: 295 },
+      { x: 1300, y: 340 },
+      { x: 1450, y: 340 },
+      { x: 1625, y: 230 },
+      { x: 1770, y: 275 },
+      { x: 1990, y: 340 },
+    ],
+    learnTriggers: [
+      { x: 420,  y: 330, w: 40, h: 40, factId: "lab_conveyor", triggered: false },
+      { x: 950,  y: 240, w: 40, h: 40, factId: "lab_lava",     triggered: false },
+      { x: 2000, y: 330, w: 40, h: 40, factId: "lab_rocket",   triggered: false },
+    ],
+    goal: { x: 2130, y: 290, w: 60, h: 40 },
+    worldWidth: 2400,
+    enemies: [
+      { x: 520,  platformY: 370, patrolLeft: 390,  patrolRight: 750,  speed: 1.0 },
+      { x: 1250, platformY: 370, patrolLeft: 1170, patrolRight: 1490, speed: 1.3 },
+      { x: 1350, platformY: 370, patrolLeft: 1170, patrolRight: 1490, speed: 0.9 },
+      { x: 1950, platformY: 370, patrolLeft: 1880, patrolRight: 2070, speed: 1.2 },
+    ],
+  },
+
+  // Level 14 – Dino-Insel
+  // Strand, Dschungel, Geysire, Vulkanfeld mit Lavabrocken, Baumwipfel und
+  // als Finale eine Verfolgungsjagd mit dem T-Rex bis zum Nest.
+  {
+    id: 14,
+    name: "Dino-Insel",
+    theme: "dino",
+    view: "3d", // Urzeit-Insel in 3D (Physik bleibt 2D)
+    music: "urzeit", // "Urzeit"
+    spawnX: 50,
+    spawnY: 300,
+    platforms: [
+      // ─── Sektion 1: Strand & Dschungel ──────────────────────
+      { x: 0,    y: 370, w: 420, h: 30, surface: "sand" },
+      { x: 470,  y: 370, w: 300, h: 30, surface: "normal" },
+      { x: 540,  y: 300, w: 80,  h: 15, surface: "normal" },
+      // ─── Sektion 2: Heiße Quellen mit Geysiren ──────────────
+      { x: 800,  y: 380, w: 180, h: 20, surface: "normal" },
+      { x: 850,  y: 370, w: 55,  h: 10, surface: "trampolin" },
+      { x: 905,  y: 245, w: 90,  h: 15, surface: "normal" },
+      // ─── Sektion 3: Vulkanfeld ──────────────────────────────
+      { x: 1010, y: 370, w: 510, h: 30, surface: "normal" },
+      // ─── Sektion 4: Baumwipfel ──────────────────────────────
+      { x: 1560, y: 310, w: 90,  h: 15, surface: "moos" },
+      { x: 1700, y: 260, w: 90,  h: 15, surface: "moos" },
+      { x: 1840, y: 300, w: 90,  h: 15, surface: "moos" },
+      // ─── Sektion 5: Die Jagd ────────────────────────────────
+      { x: 1960, y: 370, w: 800, h: 30, surface: "normal" },
+      // Baumstämme als Hürden (`log`: wird als Stamm gezeichnet)
+      { x: 2150, y: 350, w: 30,  h: 20, surface: "normal", log: true },
+      { x: 2380, y: 345, w: 30,  h: 25, surface: "normal", log: true },
+      { x: 2560, y: 350, w: 30,  h: 20, surface: "normal", log: true },
+      // ─── Ziel: Felsen mit dem Nest jenseits des Flusses ─────
+      { x: 2800, y: 330, w: 220, h: 70, surface: "normal" },
+    ],
+    coins: [
+      { x: 200,  y: 340 },
+      { x: 580,  y: 275 },
+      { x: 700,  y: 340 },
+      { x: 950,  y: 220 },
+      { x: 1080, y: 340 },
+      { x: 1200, y: 340 },
+      { x: 1450, y: 340 },
+      { x: 1605, y: 285 },
+      { x: 1745, y: 235 },
+      { x: 1885, y: 275 },
+      { x: 2165, y: 320 },
+      { x: 2395, y: 315 },
+      { x: 2575, y: 320 },
+    ],
+    // Glühende Lavabrocken (gleiche Technik wie die Eiszapfen)
+    spikes: [
+      { x: 1130, y: -60, floorY: 370, cycle: 170, phase: 0   },
+      { x: 1260, y: -60, floorY: 370, cycle: 150, phase: 70  },
+      { x: 1390, y: -60, floorY: 370, cycle: 190, phase: 120 },
+    ],
+    learnTriggers: [
+      { x: 790,  y: 330, w: 40, h: 40, factId: "dino_geyser",  triggered: false },
+      { x: 1030, y: 330, w: 40, h: 40, factId: "dino_volcano", triggered: false },
+      { x: 1965, y: 330, w: 40, h: 40, factId: "dino_trex",    triggered: false },
+    ],
+    // Der T-Rex: Maul-Position x, startet hinter den Bäumen
+    chaser: { startX: 1760, triggerX: 2000, speed: 2.5, reach: 26, stopX: 2700 },
+    goal: { x: 2880, y: 290, w: 60, h: 40 },
+    worldWidth: 3100,
+    enemies: [
+      // kleine Raubsaurier ("Flitzer")
+      { x: 560,  platformY: 370, patrolLeft: 480,  patrolRight: 760,  speed: 1.7 },
+      { x: 1300, platformY: 370, patrolLeft: 1020, patrolRight: 1510, speed: 1.4 },
+      // Flugsaurier über dem Vulkanfeld
+      { x: 1150, platformY: 300, patrolLeft: 1050, patrolRight: 1480, speed: 1.5, fly: 28 },
+    ],
+  },
+
+  // Level 15 – Gewitterwald
+  // Hauptfigur "Funki", ein Elektro-Wesen: Münzen laden es auf (max. 5),
+  // mit E schleudert es einen Blitz (kostet eine Ladung). Blitze schlagen
+  // aus den Wolken ein (vorher leuchtet die Stelle), Wolkis fliegen herum.
+  {
+    id: 15,
+    name: "Gewitterwald",
+    theme: "storm",
+    view: "3d", // Gewitterwald in 3D (Physik bleibt 2D)
+    music: "gewitter", // "Gewitter"
+    zapper: true, // E = Blitzschuss, Münzen = Ladung
+    spawnX: 50,
+    spawnY: 300,
+    platforms: [
+      // ─── Sektion 1: Waldrand ────────────────────────────────
+      { x: 0,    y: 370, w: 400, h: 30, surface: "normal" },
+      // ─── Sektion 2: Pilzhain (Gummipilze federn) ────────────
+      { x: 450,  y: 370, w: 280, h: 30, surface: "normal" },
+      { x: 600,  y: 360, w: 55,  h: 10, surface: "trampolin" },
+      { x: 700,  y: 235, w: 100, h: 15, surface: "normal" },
+      // ─── Sektion 3: Blitzlichtung ───────────────────────────
+      { x: 840,  y: 370, w: 520, h: 30, surface: "normal" },
+      // ─── Sektion 4: Klippen im Sturm ────────────────────────
+      { x: 1410, y: 310, w: 80,  h: 15, surface: "normal" },
+      { x: 1540, y: 260, w: 80,  h: 15, surface: "normal" },
+      { x: 1670, y: 305, w: 80,  h: 15, surface: "normal" },
+      // ─── Sektion 5: Kristallgrund ───────────────────────────
+      { x: 1790, y: 370, w: 430, h: 30, surface: "normal" },
+      { x: 1830, y: 360, w: 55,  h: 10, surface: "trampolin" },
+      { x: 1930, y: 240, w: 100, h: 15, surface: "normal" },
+      { x: 2090, y: 290, w: 90,  h: 15, surface: "normal" },
+      // ─── Ziel: Hügel mit dem Blitzableiter-Turm ─────────────
+      { x: 2270, y: 370, w: 330, h: 30, surface: "normal" },
+      { x: 2400, y: 330, w: 160, h: 40, surface: "normal" },
+    ],
+    coins: [
+      { x: 150,  y: 340 },
+      { x: 300,  y: 340 },
+      { x: 520,  y: 340 },
+      { x: 750,  y: 210 },
+      { x: 900,  y: 340 },
+      { x: 1170, y: 340 },
+      { x: 1450, y: 285 },
+      { x: 1580, y: 235 },
+      { x: 1710, y: 280 },
+      { x: 1980, y: 215 },
+      { x: 2135, y: 265 },
+      { x: 2320, y: 340 },
+    ],
+    // Blitzeinschläge: leuchten vorher am Boden auf, dann schlägt es ein
+    spikes: [
+      { x: 960,  y: -220, floorY: 370, cycle: 160, phase: 0   },
+      { x: 1100, y: -220, floorY: 370, cycle: 140, phase: 60  },
+      { x: 1240, y: -220, floorY: 370, cycle: 180, phase: 110 },
+      { x: 2000, y: -220, floorY: 370, cycle: 170, phase: 40  },
+    ],
+    learnTriggers: [
+      { x: 230,  y: 330, w: 40, h: 40, factId: "elec_charge",    triggered: false },
+      { x: 860,  y: 330, w: 40, h: 40, factId: "elec_lightning", triggered: false },
+      { x: 2290, y: 330, w: 40, h: 40, factId: "elec_conductor", triggered: false },
+    ],
+    goal: { x: 2450, y: 290, w: 60, h: 40 },
+    worldWidth: 2700,
+    enemies: [
+      // Kiesel-Krabbler am Boden
+      { x: 500,  platformY: 370, patrolLeft: 460,  patrolRight: 590,  speed: 1.2 },
+      { x: 1000, platformY: 370, patrolLeft: 850,  patrolRight: 1350, speed: 1.5 },
+      { x: 1900, platformY: 370, patrolLeft: 1890, patrolRight: 2210, speed: 1.3 },
+      // Wolkis: kleine Gewitterwolken, schweben auf und ab
+      { x: 1480, platformY: 240, patrolLeft: 1420, patrolRight: 1740, speed: 1.2, fly: 30 },
+      { x: 2100, platformY: 220, patrolLeft: 1950, patrolRight: 2250, speed: 1.0, fly: 22 },
+    ],
+  },
 ];
 
 export function loadLevel(id) {

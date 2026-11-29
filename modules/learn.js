@@ -223,6 +223,54 @@ const FACTS = {
       hint: "Nicht ganz: 4 + 6 = 10. Es fehlen also 6 Münzen.",
     },
   },
+  // ── Schurken-Labor ───────────────────────────────────────
+  lab_conveyor: {
+    icon: "🏭",
+    title: "Förderband & Relativbewegung",
+    text: "Auf dem Förderband stehst du still – und fährst trotzdem mit! Für das Band bewegst du dich nicht, für die Halle schon. Läufst du gegen das Band, ziehen sich die Geschwindigkeiten voneinander ab. Bewegung hängt immer davon ab, von wo aus man schaut.",
+  },
+  lab_lava: {
+    icon: "🌋",
+    title: "Lava & Konvektion",
+    text: "Über der Lava flimmert die Luft und Funken steigen auf. Warme Luft ist leichter als kalte und steigt deshalb nach oben – kalte Luft sinkt nach. So entsteht ein Kreislauf, den man Konvektion nennt. Genauso funktioniert ein Heißluftballon!",
+  },
+  lab_rocket: {
+    icon: "🚀",
+    title: "Rakete & Rückstoß",
+    text: "Eine Rakete stößt heißes Gas mit großer Wucht nach unten – und wird dadurch nach oben gedrückt. Das ist Newtons drittes Gesetz: Zu jeder Kraft gibt es eine gleich große Gegenkraft. Deshalb fliegen Raketen sogar im luftleeren Weltraum.",
+  },
+  // ── Dino-Insel ───────────────────────────────────────────
+  dino_geyser: {
+    icon: "♨️",
+    title: "Geysir & Dampfdruck",
+    text: "Tief unter dem Geysir erhitzt der Vulkan das Wasser. Es wird zu Dampf, und Dampf braucht viel mehr Platz als Wasser. Der Druck steigt und steigt – bis er alles mit einem Knall nach oben schießt. Hüpf auf den Geysir und lass dich mitnehmen!",
+  },
+  dino_volcano: {
+    icon: "🌋",
+    title: "Lavabrocken & Schwerkraft",
+    text: "Der Vulkan schleudert glühende Brocken in die Luft. Die Schwerkraft zieht sie wieder herunter – und je länger sie fallen, desto schneller werden sie. Deshalb schlagen sie so heftig ein. Beobachte, wann sie fallen, und lauf dann los!",
+  },
+  dino_trex: {
+    icon: "🦖",
+    title: "T-Rex & Trägheit",
+    text: "Ein T-Rex wog so viel wie ein Elefant oder mehr. Wer so viel Masse hat, ist träge: Er kommt nur langsam in Schwung und kann auch nicht schnell bremsen oder abbiegen. Du bist leicht und wendig – das ist dein Vorteil!",
+  },
+  // ── Gewitterwald ─────────────────────────────────────────
+  elec_charge: {
+    icon: "⚡",
+    title: "Elektrische Ladung",
+    text: "Alles besteht aus winzigen Teilchen mit Ladung – plus oder minus. Reibt man Dinge aneinander, wandern Ladungen hin und her, wie beim Luftballon an den Haaren. Funki sammelt mit jeder Münze Ladung und kann sie als Blitz wieder abgeben!",
+  },
+  elec_lightning: {
+    icon: "🌩️",
+    title: "Wie ein Blitz entsteht",
+    text: "In Gewitterwolken reiben Eiskörnchen aneinander – die Wolke lädt sich auf wie eine riesige Batterie. Wird die Spannung zu groß, springt die Ladung als Blitz zum Boden. Den Donner hörst du später, weil Schall viel langsamer ist als Licht. Zähl die Sekunden: Je länger, desto weiter weg!",
+  },
+  elec_conductor: {
+    icon: "🔌",
+    title: "Leiter & Blitzableiter",
+    text: "Metall leitet Strom sehr gut, Gummi und Holz kaum – das nennt man Leiter und Isolator. Ein Blitzableiter aus Metall fängt den Blitz ein und leitet ihn sicher in die Erde. Bring Funki zum Turm, damit er ihn auflädt!",
+  },
   skate_momentum: {
     icon: "💨",
     title: "Schwung & Impuls",

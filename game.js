@@ -11,10 +11,10 @@ import {
   JUMP_FORCE,
   DEFAULT_GRAVITY,
 } from "./modules/physics.js?v=40";
-import { loadLevel, getTotalLevels } from "./modules/level.js?v=46";
-import { LearnSystem } from "./modules/learn.js?v=41";
-import { UI, setupTouchControls } from "./modules/ui.js?v=40";
-import { AudioManager } from "./modules/audio.js?v=46";
+import { loadLevel, getTotalLevels } from "./modules/level.js?v=49";
+import { LearnSystem } from "./modules/learn.js?v=44";
+import { UI, setupTouchControls } from "./modules/ui.js?v=41";
+import { AudioManager } from "./modules/audio.js?v=49";
 
 // ─── Canvas Setup ──────────────────────────────────────────
 const canvas = document.getElementById("gameCanvas");
@@ -77,6 +77,9 @@ let lastTime = 0;
 let levelCompleteTimer = 0;
 let enemies = []; // aktive Gegner im aktuellen Level
 let spikes = []; // fallende Eiszapfen (Zahlenland)
+let chaser = null; // T-Rex, der den Spieler jagt (Dino-Insel)
+let charge = 0; // elektrische Ladung (Gewitterwald): Münzen laden, Blitze verbrauchen
+const MAX_CHARGE = 5;
 
 // ─── Zahlen-Modus (Level 11) ───────────────────────────────
 let playerNumber = 1; // Der Spieler IST diese Zahl
@@ -128,7 +131,7 @@ learnSystem.onAnswer = (correct) => {
 // (oder ohne WebGL) einfach in 2D weiterläuft.
 let world3d = null;
 let use3D = false;
-import("./modules/render3d.js?v=23")
+import("./modules/render3d.js?v=29")
   .then((m) => {
     world3d = new m.World3D(document.getElementById("game-container"), canvas);
     // Level wurde gestartet, bevor 3D fertig geladen war → jetzt umschalten
@@ -217,8 +220,16 @@ function startLevel(id) {
       snapTimer: e.snapPhase || 0,
       snapping: false,
       snapProgress: 0,
+      // Flieger (Dino-Insel): schweben in einer Wellenbahn auf und ab
+      fly: e.fly || 0,
+      flyBase: e.platformY - h,
+      flyT: e.x * 0.05,
     };
   });
+  // Verfolger (Dino-Insel): startet, sobald der Spieler triggerX passiert
+  chaser = level.chaser
+    ? { ...level.chaser, x: level.chaser.startX, active: false, pause: 0, vx: 0, stopped: false, roar: 0 }
+    : null;
   // Fallende Eiszapfen instanziieren
   spikes = (level.spikes || []).map((s) => ({
     x: s.x,
@@ -253,7 +264,8 @@ function startLevel(id) {
   placement = 0;
   colorStones = (level.colorStones || []).map((s) => ({ ...s, used: false }));
   tint = null;
-  ui.setBowVisible(!!level.bow);
+  ui.setBowVisible(!!(level.bow || level.zapper));
+  charge = 0;
   // Fragen aus: ?-Markierungen gelten als erledigt (unsichtbar, keine Karte)
   learnSystem.enabled = questionsOn;
   if (!questionsOn) level.learnTriggers.forEach((t) => (t.triggered = true));
@@ -351,6 +363,9 @@ const MAP_NODES = [
   { id: 10, x: 690, y: 355, theme: "skatepark", name: "Skatepark"  },
   { id: 11, x: 560, y: 352, theme: "numbers",   name: "Zahlenland" },
   { id: 12, x: 432, y: 268, theme: "stoneage",  name: "Steinzeit"  },
+  { id: 13, x: 330, y: 140, theme: "lab",       name: "Labor"      },
+  { id: 14, x: 210, y:  92, theme: "dino",      name: "Dino-Insel" },
+  { id: 15, x: 112, y:  60, theme: "storm",     name: "Gewitter"   },
 ];
 
 const NODE_RGB = {
@@ -365,6 +380,9 @@ const NODE_RGB = {
   skatepark: [180,  60, 220],
   numbers:   [110, 210, 200],
   stoneage:  [175, 105,  50],
+  lab:       [230,  90,  40],
+  dino:      [ 70, 160,  60],
+  storm:     [ 60, 200, 210],
 };
 
 function drawLevelSelect() {
@@ -622,6 +640,24 @@ function shootArrow() {
     life: 200,
   });
   audio.playArrow();
+}
+
+// Blitzschuss: fliegt schnurgerade (keine Schwerkraft), verbraucht Ladung
+function shootBolt() {
+  shootCooldown = 22;
+  player.shootTimer = 10;
+  charge--;
+  const dir = player.facing;
+  arrows.push({
+    x: player.x + player.w / 2 + dir * 14,
+    y: player.y + 20,
+    vx: dir * 11,
+    vy: 0,
+    g: 0,
+    life: 60,
+    bolt: true,
+  });
+  audio.playZap();
 }
 
 function updateArrows() {
@@ -887,6 +923,55 @@ function updateHazards() {
   }
 }
 
+// ─── Verfolger (T-Rex) ─────────────────────────────────────
+// Jagt den Spieler ab triggerX. Holt er ihn ein, schubst er ihn mit einem
+// Brüllen nach vorne (−20 Punkte) und macht kurz Pause – kein Game Over.
+// Liegt er weit zurück, holt er schneller auf. Bei stopX bleibt er stehen.
+function updateChaser() {
+  if (!chaser) return;
+  const px = player.x + player.w / 2;
+  if (chaser.roar > 0) chaser.roar--;
+  if (!chaser.active) {
+    if (px > chaser.triggerX) {
+      chaser.active = true;
+      chaser.roar = 60;
+      audio.playRoar();
+      addFloatText(px, player.y - 20, "LAUF!");
+    }
+    return;
+  }
+  if (chaser.stopped) return;
+  if (chaser.x >= chaser.stopX) {
+    chaser.x = chaser.stopX;
+    chaser.vx = 0;
+    chaser.stopped = true;
+    chaser.roar = 70;
+    audio.playRoar();
+    return;
+  }
+  if (chaser.pause > 0) {
+    chaser.pause--;
+    chaser.vx *= 0.9; // große Masse: bremst nur langsam ab
+    chaser.x += chaser.vx;
+    return;
+  }
+  const gap = px - chaser.x;
+  const target = chaser.speed + (gap > 300 ? 1.4 : 0);
+  // Trägheit: die Geschwindigkeit ändert sich nur allmählich
+  chaser.vx += (target - chaser.vx) * 0.03;
+  chaser.x += chaser.vx;
+  if (gap < chaser.reach && gameState === "playing") {
+    player.vx = 7;
+    player.vy = -7;
+    player.onGround = false;
+    chaser.pause = 80;
+    chaser.roar = 50;
+    score = Math.max(0, score - 20);
+    addFloatText(px, player.y - 10, "−20");
+    audio.playRoar();
+  }
+}
+
 // ─── Fallende Eiszapfen ────────────────────────────────────
 function updateSpikes() {
   for (const s of spikes) {
@@ -903,6 +988,7 @@ function updateSpikes() {
         s.y = s.floorY - s.h;
         s.state = "broken";
         s.timer = 30;
+        if (level.zapper) audio.playThunder(); // Blitzeinschlag
       }
     } else if (s.state === "broken") {
       s.timer--;
@@ -986,6 +1072,10 @@ function updateEnemies() {
 
     // Patrol: hin- und herlaufen innerhalb der Plattform-Grenzen
     e.x += e.vx;
+    if (e.fly) {
+      e.flyT += 0.04;
+      e.y = e.flyBase + Math.sin(e.flyT) * e.fly;
+    }
     if (e.x <= e.patrolLeft) {
       e.x = e.patrolLeft;
       e.vx = Math.abs(e.speed);
@@ -1049,6 +1139,15 @@ function update(dt) {
   if (level.bow && keys.shoot && shootCooldown <= 0 && arrows.length < 12) {
     shootArrow();
   }
+  // Blitzschuss (Gewitterwald): kostet eine Ladung
+  if (level.zapper && keys.shoot && shootCooldown <= 0) {
+    if (charge > 0) shootBolt();
+    else if (!keys._noChargeShown) {
+      keys._noChargeShown = true;
+      addFloatText(player.x + player.w / 2, player.y - 14, "Keine Ladung!");
+    }
+  }
+  if (!keys.shoot) keys._noChargeShown = false;
   updateArrows();
 
   // Klebeschuhe, Farbsteine & Schwerkraft-Umkehr (Steinzeit)
@@ -1102,6 +1201,16 @@ function update(dt) {
     if (evt.type === "bounce") audio.playBounce();
   }
 
+  // Förderband: wer darauf steht, fährt mit (Relativbewegung)
+  if (player.onGround && gravitySign === 1) {
+    const feet = player.y + player.h;
+    const cx = player.x + player.w / 2;
+    const belt = level.platforms.find(
+      (p) => p.conveyor && cx >= p.x && cx <= p.x + p.w && Math.abs(feet - p.y) < 2,
+    );
+    if (belt) player.x += belt.conveyor;
+  }
+
   // Stickman Animation
   player.update(keys, dt);
 
@@ -1111,6 +1220,7 @@ function update(dt) {
   // Zahlen-Modus: Eiszapfen, Timer & Schwebetexte
   updateSpikes();
   updateHazards();
+  updateChaser();
   if (hitTimer > 0) hitTimer--;
   if (specialAnimTimer > 0) specialAnimTimer--;
   updateFloatTexts();
@@ -1143,6 +1253,12 @@ function update(dt) {
       coin.collected = true;
       coin.collectTime = Date.now();
       score += 10;
+
+      // Gewitterwald: jede Münze ist eine Ladung
+      if (level.zapper && charge < MAX_CHARGE) {
+        charge++;
+        addFloatText(coin.x, coin.y - 8, `⚡ ${charge}/${MAX_CHARGE}`);
+      }
 
       // Zahlen-Modus: Die Münze lässt die Zahl wachsen
       if (level.numberMode && playerNumber < 10) {
@@ -1241,6 +1357,63 @@ function update(dt) {
   }
 }
 
+// Ladungsanzeige oben in der Mitte: fünf Blitz-Segmente
+function drawChargeHUD() {
+  const cx = GAME_W / 2;
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.fillStyle = "rgba(255,255,255,0.6)";
+  ctx.font = "10px sans-serif";
+  ctx.fillText(charge ? "LADUNG  (E = Blitz)" : "LADUNG  – sammle Münzen", cx, 14);
+  for (let i = 0; i < MAX_CHARGE; i++) {
+    const x = cx - 50 + i * 21;
+    const on = i < charge;
+    ctx.fillStyle = on ? "#ffe040" : "rgba(255,255,255,0.12)";
+    ctx.strokeStyle = on ? "#fff6a0" : "rgba(255,255,255,0.35)";
+    ctx.beginPath();
+    ctx.moveTo(x + 10, 20);
+    ctx.lineTo(x + 3, 31);
+    ctx.lineTo(x + 9, 31);
+    ctx.lineTo(x + 6, 40);
+    ctx.lineTo(x + 15, 27);
+    ctx.lineTo(x + 9, 27);
+    ctx.lineTo(x + 13, 20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// T-Rex in 2D (nur wenn kein WebGL): Umriss mit offenem Maul
+function drawChaser2D() {
+  const x = chaser.x - camera;
+  const y = 370;
+  ctx.save();
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 2.5;
+  ctx.lineJoin = "round";
+  const open = chaser.roar > 0 ? 10 : 3;
+  ctx.beginPath();
+  ctx.moveTo(x - 160, y - 70); // Schwanzspitze
+  ctx.lineTo(x - 90, y - 85);
+  ctx.lineTo(x - 40, y - 100); // Rücken
+  ctx.lineTo(x - 10, y - 120); // Nacken
+  ctx.lineTo(x + 5, y - 118 - open); // Oberkiefer
+  ctx.lineTo(x - 15, y - 108);
+  ctx.lineTo(x + 5, y - 104 + open); // Unterkiefer
+  ctx.lineTo(x - 20, y - 98);
+  ctx.lineTo(x - 30, y - 70); // Bauch
+  ctx.lineTo(x - 40, y); // Bein
+  ctx.moveTo(x - 60, y - 65);
+  ctx.lineTo(x - 75, y);
+  ctx.moveTo(x - 30, y - 70);
+  ctx.lineTo(x - 90, y - 65);
+  ctx.lineTo(x - 160, y - 70);
+  ctx.stroke();
+  ctx.restore();
+}
+
 // ─── Render ────────────────────────────────────────────────
 function render() {
   // HiDPI: Kontext skalieren, damit 800×400 auf tatsächliche Pixel abgebildet wird
@@ -1292,6 +1465,7 @@ function render() {
   ui.drawColorStones(ctx, colorStones, camera, STONE_COLORS);
   ui.drawArrows(ctx, arrows, camera);
   ui.drawEnemies(ctx, enemies, camera, level.theme);
+  if (chaser && chaser.active) drawChaser2D();
 
   // Stickman zeichnen (relativ zur Kamera)
   ctx.save();
@@ -1335,6 +1509,7 @@ function render() {
   // HUD
   ui.updateHUD(score, `Level ${level.id}: ${level.name}`);
   ui.drawPhysicsInfo(ctx, player);
+  if (level.zapper) drawChargeHUD();
   if (level.numberMode) ui.drawNumberHUD(ctx, playerNumber, invincible);
 
   // Level Complete Overlay
@@ -1358,6 +1533,9 @@ function render3D() {
     enemies,
     spikes,
     numberState: level.numberMode ? { value: playerNumber, invincible, hitTimer } : null,
+    chaser,
+    charge: level.zapper ? { value: charge, max: MAX_CHARGE } : null,
+    bolts: level.zapper ? arrows : null,
     stone:
       level.theme === "stoneage"
         ? {
@@ -1378,6 +1556,7 @@ function render3D() {
 
   ui.updateHUD(score, `Level ${level.id}: ${level.name}`);
   ui.drawPhysicsInfo(ctx, player);
+  if (level.zapper) drawChargeHUD();
   if (level.numberMode) ui.drawNumberHUD(ctx, playerNumber, invincible);
 
   if (gameState === "levelComplete") drawLevelComplete();

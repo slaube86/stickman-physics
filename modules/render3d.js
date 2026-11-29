@@ -294,6 +294,60 @@ THEMES.stoneage = {
   stone: true,
 };
 
+// Schurken-Labor: Vulkanhöhle, Lava-Glut von unten, Stahl mit Warnstreifen
+THEMES.lab = {
+  bg: 0x1a0c0a,
+  fog: [700, 2300],
+  hemi: [0xd0d8ff, 0x8a3010, 0.85],
+  sun: [0xe0e8ff, 1.8],
+  rim: [0xff6020, 1.2],
+  grid: [0x000000, 0x000000],
+  noGrid: true,
+  rock: { top: 0xffffff, side: 0xffffff, edge: 0xffd040, map: "labsteel", edgeOpacity: 0.5 },
+  backdrop: "lab",
+  avatar: "scientist",
+  enemyLook: "knubbel",
+  goal: "rocket",
+};
+
+// Dino-Insel: feuchter Dschungel am Nachmittag, Vulkan, Fluss in den Schluchten
+THEMES.dino = {
+  bg: 0xb8d0c0,
+  sky: ["#3a78b8", "#7ab4d8", "#d8e8d0", "#f4e0b0"],
+  fog: [800, 2800],
+  hemi: [0xf0fff0, 0x3a4a20, 1.0],
+  sun: [0xfff0d0, 2.6],
+  rim: [0xffd890, 0.8],
+  grid: [0x000000, 0x000000],
+  noGrid: true,
+  rock: { top: 0xffffff, side: 0xffffff, edge: 0xd8f0a0, map: "jungle", edgeOpacity: 0.3 },
+  backdrop: "jungle",
+  trampolineLook: "geyser",
+  spikeLook: "lavarock",
+  avatar: "explorer",
+  enemyLook: "dino",
+  goal: "nest",
+};
+
+// Gewitterwald: dunkle Wolken, Regen, Blitze, leuchtende Pilze und Kristalle
+THEMES.storm = {
+  bg: 0x1a2234,
+  sky: ["#0a0e1a", "#1a2236", "#2a3450", "#3a4a64"],
+  fog: [600, 2200],
+  hemi: [0xb0c0e0, 0x1a2030, 0.85],
+  sun: [0xd0dcff, 1.6],
+  rim: [0x60e0ff, 1.1],
+  grid: [0x000000, 0x000000],
+  noGrid: true,
+  rock: { top: 0xffffff, side: 0xffffff, edge: 0x9ae8ff, map: "jungle", edgeOpacity: 0.35 },
+  backdrop: "storm",
+  trampolineLook: "mushroom",
+  spikeLook: "lightning",
+  avatar: "funki",
+  enemyLook: "storm",
+  goal: "tower",
+};
+
 THEMES.junkyard = {
   bg: 0xb07a48,
   sky: ["#2e2219", "#6e4a2e", "#c48a4e", "#f0c27c"],
@@ -725,6 +779,148 @@ function makeSpiralTexture() {
   g.beginPath();
   g.arc(64, 64, 60, 0, Math.PI * 2);
   g.stroke();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Gras: dichte Halme in mehreren Grüntönen
+function makeGrassTexture() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d");
+  const rnd = seeded(9191);
+  g.fillStyle = "#4a7a2a";
+  g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 1600; i++) {
+    const l = rnd();
+    g.strokeStyle = `rgb(${50 + l * 60},${100 + l * 80},${30 + l * 30})`;
+    g.lineWidth = 1;
+    const x = rnd() * 128;
+    const y = rnd() * 128;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + (rnd() - 0.5) * 3, y - 3 - rnd() * 4);
+    g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+// Warnstreifen (gelb-schwarz, schräg) für Plattformkanten
+function makeHazardTexture() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d");
+  g.fillStyle = "#f0c020";
+  g.fillRect(0, 0, 64, 64);
+  g.fillStyle = "#1a1a1a";
+  for (let i = -64; i < 128; i += 32) {
+    g.beginPath();
+    g.moveTo(i, 64);
+    g.lineTo(i + 16, 64);
+    g.lineTo(i + 80, 0);
+    g.lineTo(i + 64, 0);
+    g.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+// Förderband: dunkles Gummi mit hellen Querrippen (wird verschoben = läuft)
+function makeBeltTexture() {
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 16;
+  const g = c.getContext("2d");
+  g.fillStyle = "#222428";
+  g.fillRect(0, 0, 64, 16);
+  g.fillStyle = "#4a4e56";
+  for (let x = 0; x < 64; x += 8) g.fillRect(x, 0, 3, 16);
+  g.fillStyle = "#f0c020";
+  g.beginPath();
+  g.moveTo(26, 4);
+  g.lineTo(38, 8);
+  g.lineTo(26, 12);
+  g.fill();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+// Lava: glühende Adern auf dunkler Kruste
+function makeLavaTexture() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const g = c.getContext("2d");
+  const rnd = seeded(7777);
+  g.fillStyle = "#ff5a10";
+  g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 70; i++) {
+    const x = rnd() * 256;
+    const y = rnd() * 256;
+    const r = 10 + rnd() * 30;
+    const grad = g.createRadialGradient(x, y, 0, x, y, r);
+    grad.addColorStop(0, "rgba(40,10,4,0.95)");
+    grad.addColorStop(0.7, "rgba(80,20,6,0.7)");
+    grad.addColorStop(1, "rgba(80,20,6,0)");
+    g.fillStyle = grad;
+    g.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+  for (let i = 0; i < 40; i++) {
+    g.fillStyle = `rgba(255,${200 + rnd() * 55},80,${0.3 + rnd() * 0.4})`;
+    g.beginPath();
+    g.arc(rnd() * 256, rnd() * 256, 2 + rnd() * 5, 0, Math.PI * 2);
+    g.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+// Monitor: Bauplan des Schurken (eigene Zeichnung)
+function makeMonitorTexture(kind) {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 160;
+  const g = c.getContext("2d");
+  g.fillStyle = "#06221a";
+  g.fillRect(0, 0, 256, 160);
+  g.strokeStyle = "#3aff9a";
+  g.fillStyle = "#3aff9a";
+  g.lineWidth = 2;
+  g.font = "bold 16px monospace";
+  if (kind === 0) {
+    g.fillText("PLAN: MOND 0.5x", 14, 24);
+    g.beginPath();
+    g.arc(70, 92, 40, 0, Math.PI * 2);
+    g.stroke();
+    g.beginPath();
+    g.arc(190, 100, 20, 0, Math.PI * 2);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(112, 92);
+    g.lineTo(168, 98);
+    g.stroke();
+    g.fillText("->", 128, 86);
+  } else if (kind === 1) {
+    g.fillText("RAKETE: 97%", 14, 24);
+    g.strokeRect(14, 40, 228, 20);
+    g.fillRect(16, 42, 218, 16);
+    g.font = "12px monospace";
+    for (let i = 0; i < 5; i++) g.fillText(`> System ${i + 1} ... OK`, 14, 84 + i * 15);
+  } else {
+    g.fillText("F = m · a", 14, 26);
+    g.beginPath();
+    for (let x = 0; x < 228; x++) g.lineTo(14 + x, 100 - Math.sin(x * 0.08) * 30 * Math.exp(-x * 0.008));
+    g.stroke();
+  }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -1727,6 +1923,208 @@ function makeNinja() {
   return ninja;
 }
 
+// ─── "Funki": eigenes Elektro-Wesen ───
+// Runder, flauschiger Körper in Türkis mit hellem Bauch, kurze Beinchen,
+// große runde Ohren mit leuchtenden Spitzen, ein Zickzack-Schwanz aus
+// Licht. Ohrspitzen und Schwanz leuchten heller, je mehr Ladung Funki hat.
+function makeFunki() {
+  const root = new THREE.Group();
+  const turn = new THREE.Group();
+  const squash = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(turn);
+  turn.add(squash);
+  squash.add(body);
+  const fur = new THREE.MeshStandardMaterial({ color: 0x2ac8c0, roughness: 0.8, emissive: 0x06302e });
+  const belly = new THREE.MeshStandardMaterial({ color: 0xe8fff4, roughness: 0.8 });
+  const glow = new THREE.MeshStandardMaterial({ color: 0xfff080, emissive: 0xffd020, emissiveIntensity: 0.3 });
+  const black = new THREE.MeshBasicMaterial({ color: 0x111111 });
+  const white = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const mk = (geo, mat, x, y, z, parent = body) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    parent.add(m);
+    return m;
+  };
+  const torso = mk(new THREE.SphereGeometry(13, 20, 16), fur, 0, 20, 0);
+  torso.scale.set(1, 1.05, 0.95);
+  mk(new THREE.SphereGeometry(9, 16, 12), belly, 5.5, 18, 0).scale.set(0.7, 1, 1);
+  // Augen: groß, glänzend
+  for (const z of [-4.6, 4.6]) {
+    mk(new THREE.SphereGeometry(3.4, 14, 10), white, 11, 25, z);
+    mk(new THREE.SphereGeometry(2.3, 12, 10), black, 12.6, 25, z);
+    mk(new THREE.SphereGeometry(0.8, 8, 6), white, 14.4, 26.2, z * 0.9);
+  }
+  // kleines Lächeln
+  const smile = mk(new THREE.TorusGeometry(2.2, 0.45, 5, 12, Math.PI), black, 12.6, 20, 0);
+  smile.rotation.set(0, Math.PI / 2, Math.PI);
+  // Ohren: rund und groß, Spitzen leuchten
+  const ears = [-1, 1].map((sz) => {
+    const ear = new THREE.Group();
+    ear.position.set(-1, 31, sz * 7);
+    ear.rotation.x = sz * 0.45;
+    body.add(ear);
+    const e = mk(new THREE.SphereGeometry(5.5, 14, 10), fur, 0, 5, 0, ear);
+    e.scale.set(0.55, 1.1, 1);
+    mk(new THREE.SphereGeometry(2.6, 10, 8), glow, 0, 10.5, 0, ear);
+    return ear;
+  });
+  // Antennen-Funken auf dem Kopf
+  // Zickzack-Schwanz aus leuchtenden Segmenten
+  const tail = new THREE.Group();
+  tail.position.set(-12, 16, 0);
+  body.add(tail);
+  const pts = [[0, 0], [-5, 5], [-1, 10], [-7, 15], [-3, 20]];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i];
+    const [x1, y1] = pts[i + 1];
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    const seg = mk(new THREE.BoxGeometry(2.4, len + 1.4, 2.4), glow, (x0 + x1) / 2, (y0 + y1) / 2, 0, tail);
+    seg.rotation.z = Math.atan2(x0 - x1, y1 - y0);
+  }
+  // Beinchen + Ärmchen
+  const feet = [-1, 1].map((sz) => mk(new THREE.SphereGeometry(3.6, 10, 8), fur, 2, 3.2, sz * 6));
+  feet.forEach((f) => f.scale.set(1.5, 0.8, 1));
+  const arms = [-1, 1].map((sz) => {
+    const a = mk(new THREE.CapsuleGeometry(1.8, 5, 4, 8), fur, 6, 17, sz * 11);
+    a.rotation.x = sz * 0.6;
+    return a;
+  });
+  const light = new THREE.PointLight(0xffe060, 0, 120, 1.6);
+  light.position.set(0, 26, 10);
+  root.add(light);
+
+  const f = {
+    root, turn, squash, body, ears, tail, feet, arms, glow, light,
+    t: 0, phase: 0, turnY: 0, sy: 1, syV: 0, spinFrames: 0, spinTotal: 1, spinTurns: 1,
+    state: { value: 0, max: 5 },
+  };
+  f.reset = () => {
+    f.t = 0;
+    f.phase = 0;
+    f.turnY = 0;
+    f.sy = 1;
+    f.syV = 0;
+    f.spinFrames = 0;
+  };
+  f.kickSquash = (a) => (f.syV += a);
+  f.triggerSpin = (frames, turns = 1) => {
+    f.spinFrames = frames;
+    f.spinTotal = frames;
+    f.spinTurns = turns;
+  };
+  f.update = (p, skidding, celebrating) => {
+    f.t++;
+    const speed = Math.abs(p.vx);
+    const air = !p.onGround;
+    // Hüpfgang: Funki hoppelt statt zu laufen
+    if (p.state === "run" && !air) f.phase += speed * 0.12;
+    const hop = p.state === "run" && !air ? Math.abs(Math.sin(f.phase)) * 4 : 0;
+    body.position.y = hop + (celebrating ? Math.abs(Math.sin(f.t * 0.2)) * 8 : 0);
+    feet.forEach((ft, i) => (ft.position.x = 2 + (p.state === "run" ? Math.sin(f.phase + i * Math.PI) * 3 : 0)));
+    const armUp = celebrating ? 2.4 : air ? 1.6 : p.shootTimer > 0 ? 1.4 : 0.2 + Math.sin(f.phase) * 0.2;
+    arms.forEach((a, i) => (a.rotation.z = armUp * (i ? 1 : 1) + (i ? -0.2 : 0.2)));
+    ears.forEach((e, i) => (e.rotation.z = (air ? -0.4 : 0) + Math.sin(f.t * 0.12 + i) * 0.08 - speed * 0.04));
+    tail.rotation.z = Math.sin(f.t * 0.15) * 0.15 + speed * 0.05;
+    // Leuchten je nach Ladung, beim Schießen hell aufblitzen
+    const k = clamp((f.state.value || 0) / (f.state.max || 5), 0, 1);
+    const flash = p.shootTimer > 0 ? 1 : 0;
+    glow.emissiveIntensity = 0.25 + k * 1.4 + flash * 2;
+    light.intensity = k * 1.2 + flash * 4;
+    // Blickrichtung, Drehung (Kick), Squash
+    const base = p.facing === 1 ? 0 : -Math.PI;
+    const idle = celebrating ? -(Math.PI / 2) * p.facing : p.state === "idle" ? -0.5 * p.facing : -0.15 * p.facing;
+    f.turnY = lerp(f.turnY, base + idle, 0.2);
+    let spin = 0;
+    if (p.state === "kick" && p.kickTimer > 0) spin = (1 - p.kickTimer / 22) * Math.PI * 2;
+    if (f.spinFrames > 0) {
+      const kk = 1 - f.spinFrames / f.spinTotal;
+      spin = (1 - Math.pow(1 - kk, 2)) * Math.PI * 2 * f.spinTurns;
+      f.spinFrames--;
+    }
+    turn.rotation.y = f.turnY + spin;
+    const stretch = air ? Math.min(0.12, Math.abs(p.vy) * 0.012) : 0;
+    f.syV += (1 + stretch - f.sy) * 0.22;
+    f.syV *= 0.74;
+    f.sy += f.syV;
+    const sxz = 1 / Math.sqrt(Math.max(0.3, f.sy));
+    squash.scale.set(sxz, f.sy, sxz);
+  };
+  return f;
+}
+
+// ─── Forscherin/Forscher: Tropenhelm, Weste, Rucksack ───
+function makeExplorer() {
+  return new Stickman3D({
+    color: 0xd8c8a0,
+    emissive: 0x3a3020,
+    eyes: true,
+    extras: (self) => {
+      const khaki = new THREE.MeshStandardMaterial({ color: 0xc8b078, roughness: 0.8 });
+      const dark = new THREE.MeshStandardMaterial({ color: 0x6a4a2a, roughness: 0.9 });
+      const helmet = new THREE.Mesh(new THREE.SphereGeometry(7.6, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), khaki);
+      helmet.position.y = 1.5;
+      helmet.scale.y = 0.9;
+      self.head.add(helmet);
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(10.5, 10.5, 0.8, 20), khaki);
+      brim.position.y = 1.5;
+      self.head.add(brim);
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(7.7, 7.7, 1.4, 20, 1, true), dark);
+      band.position.y = 2.6;
+      self.head.add(band);
+      const vest = new THREE.Mesh(new THREE.CylinderGeometry(4, 4.4, 13, 10), khaki);
+      vest.position.y = 25;
+      self.bob.add(vest);
+      const pack = new THREE.Mesh(new THREE.BoxGeometry(6, 10, 8), dark);
+      pack.position.set(-5.5, 26, 0);
+      self.bob.add(pack);
+      const roll = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 9, 8).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2a6a3a }));
+      roll.position.set(-5.5, 32.5, 0);
+      self.bob.add(roll);
+    },
+  });
+}
+
+// ─── Erfinder: Stickman im weißen Laborkittel, Schutzbrille auf der Stirn ───
+function makeScientist() {
+  const sc = new Stickman3D({
+    color: 0xf4f4f4,
+    emissive: 0x4a4a4a,
+    eyes: true,
+    extras: (self) => {
+      const coat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, side: THREE.DoubleSide });
+      const strap = new THREE.MeshStandardMaterial({ color: 0x2a2a30 });
+      const lens = new THREE.MeshStandardMaterial({ color: 0xffa030, emissive: 0x6a3000, metalness: 0.4, roughness: 0.1 });
+      // Kittel: offener Kegel vom Hals bis zu den Knien
+      const k = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 7.5, 22, 14, 1, true), coat);
+      k.position.y = 22;
+      self.bob.add(k);
+      const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3, 3), new THREE.MeshStandardMaterial({ color: 0x3a7aff }));
+      pocket.position.set(4.6, 27, 2);
+      self.bob.add(pocket);
+      // Schutzbrille auf der Stirn
+      const band = new THREE.Mesh(new THREE.TorusGeometry(7.2, 0.9, 6, 24).rotateX(Math.PI / 2), strap);
+      band.position.y = 3.2;
+      self.head.add(band);
+      for (const z of [-2.8, 2.8]) {
+        const g = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 2.4, 14).rotateZ(Math.PI / 2), lens);
+        g.position.set(6.8, 4, z);
+        self.head.add(g);
+      }
+      // abstehende Haare (verrückter Erfinder)
+      const hair = new THREE.MeshStandardMaterial({ color: 0xdedede, roughness: 1 });
+      for (const [y, z, r] of [[1, 6.5, 0.9], [1, -6.5, -0.9], [-1, 6, 1.2], [-1, -6, -1.2]]) {
+        const h = new THREE.Mesh(new THREE.ConeGeometry(2, 6, 5), hair);
+        h.position.set(-3, y, z);
+        h.rotation.x = r;
+        self.head.add(h);
+      }
+    },
+  });
+  return sc;
+}
+
 // ─── Höhlenmensch: Fellkleidung, wilde Haare, Bogen auf dem Rücken ───
 // Klebeschuhe leuchten grün; kopfüber dreht World3D die ganze Figur.
 function makeCaveman() {
@@ -2497,6 +2895,15 @@ export class World3D {
     this.scene.add(this.numberAvatar.root);
     this.caveman = makeCaveman();
     this.scene.add(this.caveman.root);
+    this.scientist = makeScientist();
+    this.scene.add(this.scientist.root);
+    this.explorer = makeExplorer();
+    this.scene.add(this.explorer.root);
+    this.funki = makeFunki();
+    this.scene.add(this.funki.root);
+    this.grassTex = makeGrassTexture();
+    this.hazardTex = makeHazardTexture();
+    this.beltTex = makeBeltTexture();
     this.caveTex = makeCaveRockTexture();
     this.concreteTex = makeConcreteTexture();
     this.tileTex = makePersianTileTexture();
@@ -2552,6 +2959,13 @@ export class World3D {
     this.colorStoneViews = [];
     this.castleFlag = null;
     this.campfire = null;
+    this.lava = null;
+    this.labFx = null;
+    this.jungleFx = null;
+    this.trex = null;
+    this.stormFx = null;
+    this.stormFlash = 0;
+    this.boltViews = new Map();
 
     this.buildBackdrop(level);
     this.buildPlatforms(level.platforms);
@@ -2561,9 +2975,9 @@ export class World3D {
 
     this.particles.clear();
     // Spielfigur je Theme: Stickman oder Roboter
-    const avatars = { robot: this.robot, miner: this.miner, astronaut: this.astronaut, ninja: this.ninja, engineer: this.engineer, traveler: this.traveler, skater: this.skater, number: this.numberAvatar, caveman: this.caveman };
+    const avatars = { robot: this.robot, miner: this.miner, astronaut: this.astronaut, ninja: this.ninja, engineer: this.engineer, traveler: this.traveler, skater: this.skater, number: this.numberAvatar, caveman: this.caveman, scientist: this.scientist, explorer: this.explorer, funki: this.funki };
     this.avatar = avatars[this.theme.avatar] || this.stick;
-    for (const a of [this.stick, this.robot, this.miner, this.astronaut, this.ninja, this.engineer, this.traveler, this.skater, this.numberAvatar, this.caveman]) a.root.visible = a === this.avatar;
+    for (const a of [this.stick, this.robot, this.miner, this.astronaut, this.ninja, this.engineer, this.traveler, this.skater, this.numberAvatar, this.caveman, this.scientist, this.explorer, this.funki]) a.root.visible = a === this.avatar;
     this.avatar.reset();
     this.wasOnGround = true;
     this.prevVy = 0;
@@ -2630,7 +3044,7 @@ export class World3D {
         const shared = [
           this.sandTex, this.iceTex, this.cloudTex, this.rustTex, this.metalTex, this.moonTex,
           this.stoneTex, this.roofTex, this.shojiTex, this.spiralTex, this.brassTex,
-          this.tileTex, this.carpetTex, this.concreteTex, this.caveTex,
+          this.tileTex, this.carpetTex, this.concreteTex, this.caveTex, this.hazardTex, this.beltTex, this.grassTex,
         ];
         shared.push(...Object.values(this.voxTex));
         if (m.map && !shared.includes(m.map)) m.map.dispose();
@@ -2716,6 +3130,24 @@ export class World3D {
         side: new THREE.MeshStandardMaterial({ color: rock.side, map: tiled(this.caveTex, w, visH, 110), roughness: 1, ...faceOpts }),
         edge: 0xb0e080,
         edgeOpacity: 0.35,
+      };
+    }
+    if (rock.map === "jungle") {
+      // Gras oben, Erde an den Seiten
+      return {
+        top: new THREE.MeshStandardMaterial({ color: 0xffffff, map: tiled(this.grassTex, w, depth, 60), roughness: 1, ...faceOpts }),
+        side: new THREE.MeshStandardMaterial({ color: 0x8a6a48, map: tiled(this.caveTex, w, visH, 100), roughness: 1, ...faceOpts }),
+        edge: rock.edge,
+        edgeOpacity: rock.edgeOpacity,
+      };
+    }
+    if (rock.map === "labsteel") {
+      // gebürsteter Stahl oben, Warnstreifen an den Seiten
+      return {
+        top: new THREE.MeshStandardMaterial({ color: 0xb8c0cc, map: tiled(this.metalTex, w, depth, 64), metalness: 0.7, roughness: 0.4, envMap: this.envMap, ...faceOpts }),
+        side: new THREE.MeshStandardMaterial({ color: 0x3a3e46, map: tiled(this.metalTex, w, visH, 64), metalness: 0.6, roughness: 0.5, ...faceOpts }),
+        edge: rock.edge,
+        edgeOpacity: rock.edgeOpacity,
       };
     }
     if (rock.map === "cave") {
@@ -2864,6 +3296,7 @@ export class World3D {
 
   buildPlatforms(platforms) {
     this.trampolines = [];
+    this.belts = [];
     if (this.theme.voxel) {
       this.buildVoxelPlatforms(platforms);
       return;
@@ -2872,6 +3305,10 @@ export class World3D {
     const inPipe = this.buildHalfpipes(platforms);
     for (const p of platforms) {
       if (p.slope !== undefined || inPipe(p)) continue;
+      if (p.log) {
+        this.buildLog(p);
+        continue;
+      }
       if (this.theme.railLook && p.surface === "ice" && p.h <= 6) {
         this.buildRail(p);
         continue;
@@ -2879,6 +3316,8 @@ export class World3D {
       if (p.surface === "trampolin") {
         if (this.theme.trampolineLook === "pad") this.buildSpinPad(p);
         else if (this.theme.trampolineLook === "carpet") this.buildCarpet(p);
+        else if (this.theme.trampolineLook === "geyser") this.buildGeyser(p);
+        else if (this.theme.trampolineLook === "mushroom") this.buildMushroom(p);
         else this.buildTrampoline(p);
         continue;
       }
@@ -2944,8 +3383,79 @@ export class World3D {
       }
 
       if (this.theme.pavilions && !isGround) this.buildPavilion(p, topY);
+      if (p.conveyor) this.buildConveyor(p, topY, depth, zc);
+      if (this.theme.rock.map === "jungle" && !isGround && p.surface === "moos") this.buildTreeTop(p, topY);
+      // Labor: schmaler Warnstreifen oben an der Vorderkante
+      if (this.theme.rock.map === "labsteel") {
+        const sh = Math.min(8, visH);
+        const t = this.hazardTex.clone();
+        t.repeat.set(p.w / 16, 0.5);
+        t.needsUpdate = true;
+        const strip = new THREE.Mesh(new THREE.PlaneGeometry(p.w, sh), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }));
+        strip.position.set(p.x + p.w / 2, topY - sh / 2, zc + depth / 2 + 0.3);
+        this.levelGroup.add(strip);
+      }
       if (this.theme.cogPlatforms && !isGround) this.buildPlatformCog(p, topY);
     }
+  }
+
+  // Baumstamm quer über den Weg (Hürde); Oberkante = Kollisionskante
+  buildLog(p) {
+    const r = p.h / 2 + 2;
+    const bark = new THREE.MeshStandardMaterial({ color: 0x6a4a2a, map: this.caveTex, roughness: 1 });
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 90, 12).rotateX(Math.PI / 2), bark);
+    log.position.set(p.x + p.w / 2, wy(p.y) - r, -10);
+    log.castShadow = true;
+    log.receiveShadow = true;
+    this.levelGroup.add(log);
+    const ring = new THREE.Mesh(new THREE.CircleGeometry(r - 0.5, 12), new THREE.MeshStandardMaterial({ color: 0xc8a070 }));
+    ring.position.set(p.x + p.w / 2, wy(p.y) - r, 35.1);
+    this.levelGroup.add(ring);
+  }
+
+  // Baumwipfel: Plattform sitzt in einer Blätterkrone auf einem hohen Stamm
+  buildTreeTop(p, topY) {
+    const leaf = new THREE.MeshStandardMaterial({ color: 0x3a7a2a, roughness: 0.9, flatShading: true });
+    const bark = new THREE.MeshStandardMaterial({ color: 0x5a3e26, roughness: 1 });
+    const cx = p.x + p.w / 2;
+    const trunkH = topY - p.h + 120;
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(6, 10, trunkH, 9), bark);
+    trunk.position.set(cx, topY - p.h - trunkH / 2, -20);
+    trunk.castShadow = true;
+    this.levelGroup.add(trunk);
+    const rnd = seeded(p.x);
+    for (let i = 0; i < 9; i++) {
+      const b = new THREE.Mesh(new THREE.IcosahedronGeometry(16 + rnd() * 10, 0), leaf);
+      const a = (i / 9) * Math.PI * 2;
+      b.position.set(cx + Math.cos(a) * (p.w * 0.45), topY - p.h - 8 - rnd() * 10, Math.sin(a) * 30 - 10);
+      b.castShadow = true;
+      this.levelGroup.add(b);
+    }
+  }
+
+  // Förderband: laufendes Gummiband auf der Plattform, Rollen an den Enden.
+  // Die Textur wandert mit der Band-Geschwindigkeit (updateTrampolines).
+  buildConveyor(p, topY, depth, zc) {
+    const D = Math.min(depth, 60);
+    const t = this.beltTex.clone();
+    t.repeat.set(p.w / 32, 1);
+    t.needsUpdate = true;
+    const belt = new THREE.Mesh(
+      new THREE.PlaneGeometry(p.w, D).rotateX(-Math.PI / 2),
+      new THREE.MeshStandardMaterial({ map: t, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    );
+    belt.position.set(p.x + p.w / 2, topY + 0.3, zc + (depth > 70 ? 110 - D / 2 - 6 : 0));
+    belt.receiveShadow = true;
+    this.levelGroup.add(belt);
+    const steel = new THREE.MeshStandardMaterial({ color: 0xc8ccd4, metalness: 0.9, roughness: 0.3, envMap: this.envMap });
+    const rollers = [];
+    for (const x of [p.x + 4, p.x + p.w - 4]) {
+      const r = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, D + 4, 14).rotateX(Math.PI / 2), steel);
+      r.position.set(x, topY - 2, belt.position.z);
+      this.levelGroup.add(r);
+      rollers.push(r);
+    }
+    this.belts.push({ tex: t, speed: p.conveyor, rollers, w: p.w });
   }
 
   // Halfpipe: aus aufeinanderfolgenden Schrägen ein Profil bilden und es
@@ -3165,6 +3675,60 @@ export class World3D {
     return this.templeM;
   }
 
+  // Gummipilz: leuchtender Hut, staucht beim Abprallen zusammen
+  buildMushroom(p) {
+    const g = new THREE.Group();
+    const topY = wy(p.y);
+    g.position.set(p.x + p.w / 2, wy(p.y + p.h) - 4, 0);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(6, 8, topY - g.position.y - 4, 12), new THREE.MeshStandardMaterial({ color: 0xe8e0d0, roughness: 0.8 }));
+    stem.position.y = (topY - g.position.y - 4) / 2;
+    g.add(stem);
+    const capG = new THREE.Group();
+    capG.position.y = topY - g.position.y - 6;
+    g.add(capG);
+    const cap = new THREE.Mesh(
+      new THREE.SphereGeometry(p.w / 2 + 4, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0x8a3ae0, emissive: 0x5a1aa0, emissiveIntensity: 0.6, roughness: 0.5 }),
+    );
+    cap.scale.y = 0.35;
+    cap.castShadow = true;
+    capG.add(cap);
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2;
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(2.4, 8, 6), new THREE.MeshBasicMaterial({ color: 0xa0ffff }));
+      dot.position.set(Math.cos(a) * p.w * 0.3, 4, Math.sin(a) * p.w * 0.3);
+      capG.add(dot);
+    }
+    this.levelGroup.add(g);
+    this.trampolines.push({ p, g, jelly: true, capG, defl: 0, deflV: 0 });
+  }
+
+  // Geysir: Steinring mit dampfendem Wasser; beim Abprallen schießt eine
+  // Wasserfontäne hoch (Dampfdruck)
+  buildGeyser(p) {
+    const g = new THREE.Group();
+    const topY = wy(p.y);
+    const r = p.w / 2;
+    g.position.set(p.x + r, topY, 0);
+    const stone = new THREE.MeshStandardMaterial({ color: 0xb0a090, roughness: 1, flatShading: true });
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const st = new THREE.Mesh(new THREE.DodecahedronGeometry(5 + (i % 3), 0), stone);
+      st.position.set(Math.cos(a) * r, -3, Math.sin(a) * r * 0.8);
+      st.castShadow = true;
+      g.add(st);
+    }
+    const water = new THREE.Mesh(
+      new THREE.CircleGeometry(r - 2, 28).rotateX(-Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0x7ad8e8, emissive: 0x1a4a5a, roughness: 0.05, metalness: 0.2, envMap: this.envMap }),
+    );
+    water.scale.z = 0.8;
+    water.position.y = -0.5;
+    g.add(water);
+    this.levelGroup.add(g);
+    this.trampolines.push({ p, g, geyser: true, water, defl: 0, deflV: 0 });
+  }
+
   // Fliegender Teppich: schwebt knapp über der Kollisionskante, wellt sich
   // ständig und biegt sich beim Aufprall durch (wie ein Sprungtuch)
   buildCarpet(p) {
@@ -3370,7 +3934,10 @@ export class World3D {
     this.steamVents = [];
     this.caravan = null;
     this.oasisWater = null;
-    if (this.theme.backdrop === "cave") this.buildCave(level);
+    if (this.theme.backdrop === "storm") this.buildStorm(level);
+    else if (this.theme.backdrop === "jungle") this.buildJungle(level);
+    else if (this.theme.backdrop === "lab") this.buildLab(level);
+    else if (this.theme.backdrop === "cave") this.buildCave(level);
     else if (this.theme.backdrop === "numbers") this.buildNumberland(level);
     else if (this.theme.backdrop === "skatepark") this.buildSkatepark(level);
     else if (this.theme.backdrop === "desert") this.buildDesert(level);
@@ -4028,6 +4595,875 @@ export class World3D {
       prints.push(m);
     }
     this.footprints = { prints, next: 0, dist: 0, side: 1 };
+  }
+
+  // Gewitterwald: dunkle Tannen, leuchtende Pilze und Kristalle,
+  // tiefe Wolkendecke, Regen, ferne Blitze mit Donner-Lichtblitz
+  buildStorm(level) {
+    const rnd = seeded(level.id * 7919 + 17);
+    const W = level.worldWidth;
+    const fx = { clouds: [], nextFlash: 120, distant: [] };
+    this.stormFx = fx;
+
+    // Boden des Waldes hinter der Spielebene + Moor in den Schluchten
+    const gt = this.grassTex.clone();
+    gt.repeat.set((W + 2000) / 80, 12);
+    gt.needsUpdate = true;
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(W + 2000, 1200).rotateX(-Math.PI / 2),
+      new THREE.MeshStandardMaterial({ map: gt, color: 0x5a7a5a, roughness: 1 }),
+    );
+    floor.position.set(W / 2, 22, -800);
+    this.levelGroup.add(floor);
+    const bog = new THREE.Mesh(
+      new THREE.PlaneGeometry(W + 4000, 2000).rotateX(-Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0x1a2a34, roughness: 0.15, metalness: 0.3, envMap: this.envMap, envMapIntensity: 0.5 }),
+    );
+    bog.position.set(W / 2, -60, -300);
+    this.levelGroup.add(bog);
+
+    // Tannen (gestaffelte Kegel), dunkel
+    const needle = new THREE.MeshStandardMaterial({ color: 0x1a3a2e, roughness: 1, flatShading: true });
+    const bark = new THREE.MeshStandardMaterial({ color: 0x3a2a20, roughness: 1 });
+    for (let i = 0; i < 90; i++) {
+      const g = new THREE.Group();
+      const s = 0.8 + rnd() * 1.6;
+      g.position.set(-400 + rnd() * (W + 800), 22, -190 - rnd() * 900);
+      g.scale.setScalar(s);
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(3, 4, 30, 6), bark);
+      tr.position.y = 15;
+      g.add(tr);
+      for (let k = 0; k < 4; k++) {
+        const c = new THREE.Mesh(new THREE.ConeGeometry(30 - k * 6, 40, 7), needle);
+        c.position.y = 40 + k * 22;
+        g.add(c);
+      }
+      this.levelGroup.add(g);
+    }
+
+    // Leuchtpilze und Kristalle am Waldboden
+    const shroomCols = [0x8a3ae0, 0x3ab0ff, 0x3affb0];
+    for (let i = 0; i < 40; i++) {
+      const col = shroomCols[i % 3];
+      const g = new THREE.Group();
+      g.position.set(-200 + rnd() * (W + 400), 22, -170 - rnd() * 300);
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.6, 8, 6), new THREE.MeshStandardMaterial({ color: 0xd8d0c0 }));
+      st.position.y = 4;
+      g.add(st);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(5, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.9 }));
+      cap.scale.y = 0.6;
+      cap.position.y = 8;
+      g.add(cap);
+      g.scale.setScalar(1 + rnd() * 1.5);
+      this.levelGroup.add(g);
+    }
+    const crystalMat = new THREE.MeshStandardMaterial({ color: 0x9af0ff, emissive: 0x2a90c0, emissiveIntensity: 0.8, roughness: 0.1, transparent: true, opacity: 0.85 });
+    for (let i = 0; i < 14; i++) {
+      const g = new THREE.Group();
+      g.position.set(1700 + rnd() * 900, 22, -180 - rnd() * 200);
+      for (let k = 0; k < 4; k++) {
+        const c = new THREE.Mesh(new THREE.OctahedronGeometry(6 + rnd() * 6), crystalMat);
+        c.scale.y = 2.4;
+        c.position.set((rnd() - 0.5) * 16, 10, (rnd() - 0.5) * 16);
+        c.rotation.z = (rnd() - 0.5) * 0.6;
+        g.add(c);
+      }
+      this.levelGroup.add(g);
+    }
+    const cl = new THREE.PointLight(0x6ae0ff, 2.5, 400, 1.2);
+    cl.position.set(2050, 60, -150);
+    this.levelGroup.add(cl);
+
+    // Tiefe Wolkendecke, die langsam zieht
+    for (let i = 0; i < 40; i++) {
+      const c = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.cloudTex, color: 0x3a4458, transparent: true, opacity: 0.7, depthWrite: false, fog: false }));
+      c.scale.set(600 + rnd() * 500, 220 + rnd() * 140, 1);
+      c.position.set(-800 + rnd() * (W + 1600), 520 + rnd() * 260, -600 - rnd() * 1200);
+      c.userData.speed = 0.2 + rnd() * 0.3;
+      this.levelGroup.add(c);
+      this.clouds.push(c);
+      fx.clouds.push(c);
+    }
+
+    // Ferne Blitze (Kulisse) – Gruppen, die beim Lichtblitz kurz erscheinen
+    const farMat = new THREE.MeshBasicMaterial({ color: 0xe8f6ff, transparent: true, opacity: 0, fog: false, depthWrite: false });
+    for (let i = 0; i < 4; i++) {
+      const g = new THREE.Group();
+      let x = 0;
+      let y = 0;
+      for (let k = 0; k < 9; k++) {
+        const nx = x + (rnd() - 0.5) * 90;
+        const ny = y - 70;
+        const len = Math.hypot(nx - x, ny - y);
+        const seg = new THREE.Mesh(new THREE.BoxGeometry(6, len, 6), farMat);
+        seg.position.set((x + nx) / 2, (y + ny) / 2, 0);
+        seg.rotation.z = Math.atan2(x - nx, ny - y) + Math.PI;
+        g.add(seg);
+        x = nx;
+        y = ny;
+      }
+      g.position.set(rnd() * W, 900, -1800 - rnd() * 600);
+      this.levelGroup.add(g);
+      fx.distant.push(g);
+    }
+    fx.farMat = farMat;
+
+    // Regen: schnelle, schräge Striche (als Punkte mit langgezogenem Fall)
+    const n = 900;
+    const pos = new Float32Array(n * 3);
+    const speed = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      pos[i * 3] = -300 + rnd() * (W + 600);
+      pos[i * 3 + 1] = -60 + rnd() * 620;
+      pos[i * 3 + 2] = -500 + rnd() * 700;
+      speed[i] = 5 + rnd() * 3;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    const points = new THREE.Points(
+      geo,
+      new THREE.PointsMaterial({ size: 2.2, map: this.dotTex, color: 0xa8c8ff, transparent: true, opacity: 0.6, depthWrite: false }),
+    );
+    this.levelGroup.add(points);
+    this.snow = { points, speed, minY: -60, maxY: 560 };
+  }
+
+  // Lichtblitze: ab und zu flackert der ganze Himmel auf
+  updateStorm() {
+    const fx = this.stormFx;
+    if (!fx) return;
+    fx.nextFlash--;
+    if (fx.nextFlash <= 0) {
+      fx.nextFlash = 200 + Math.random() * 300;
+      this.stormFlash = 0.8;
+      const d = fx.distant[Math.floor(Math.random() * fx.distant.length)];
+      fx.distant.forEach((g) => (g.visible = g === d));
+    }
+    const f = this.stormFlash || 0;
+    const flick = f > 0.05 ? f * (Math.random() < 0.7 ? 1 : 0.3) : 0;
+    this.hemi.intensity = this.theme.hemi[2] + flick * 2.5;
+    fx.farMat.opacity = flick;
+    for (const c of fx.clouds) c.material.color.setRGB(0.23 + flick * 0.6, 0.27 + flick * 0.6, 0.35 + flick * 0.6);
+    this.stormFlash = f * 0.9;
+  }
+
+  // Dino-Insel: Meer und Fluss, Dschungel aus Bäumen und Baumfarnen,
+  // rauchender Vulkan, grasende Langhals-Saurier, Flugsaurier am Himmel
+  buildJungle(level) {
+    const rnd = seeded(level.id * 7919 + 17);
+    const W = level.worldWidth;
+    const fx = { smoke: [], sauropods: [], flock: [] };
+    this.jungleFx = fx;
+
+    const sun = makeSunSprite("rgba(255,255,240,1)", "rgba(255,240,200,0.6)", "rgba(255,220,160,0.1)");
+    sun.scale.set(700, 700, 1);
+    sun.position.set(W * 0.3, 900, -3400);
+    this.levelGroup.add(sun);
+
+    // Wasser: Meer am Anfang, Fluss in allen Schluchten
+    const water = new THREE.Mesh(
+      new THREE.PlaneGeometry(W + 6000, 4000).rotateX(-Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0x2a7a8a, roughness: 0.1, metalness: 0.3, envMap: this.envMap, envMapIntensity: 0.9 }),
+    );
+    water.position.set(W / 2, -40, -1200);
+    this.levelGroup.add(water);
+    fx.water = water;
+
+    // Dschungelboden hinter der Spielebene
+    const gt = this.grassTex.clone();
+    gt.repeat.set((W + 1200) / 80, 8);
+    gt.needsUpdate = true;
+    const jungleFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(W - 300, 700).rotateX(-Math.PI / 2),
+      new THREE.MeshStandardMaterial({ map: gt, color: 0x9ac070, roughness: 1 }),
+    );
+    jungleFloor.position.set(W / 2 + 250, 26, -540);
+    this.levelGroup.add(jungleFloor);
+
+    // ferne Berge + Vulkan
+    const hillMat = new THREE.MeshStandardMaterial({ color: 0x4a7a4a, roughness: 1, flatShading: true });
+    for (let i = 0; i < 12; i++) {
+      const h = 200 + rnd() * 300;
+      const m = new THREE.Mesh(new THREE.ConeGeometry(180 + rnd() * 200, h, 7), hillMat);
+      m.position.set(-800 + rnd() * (W + 1600), -40 + h / 2, -1700 - rnd() * 600);
+      this.levelGroup.add(m);
+    }
+    const volcano = new THREE.Group();
+    volcano.position.set(1250, -40, -1500);
+    const cone = new THREE.Mesh(new THREE.CylinderGeometry(70, 520, 700, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0x4a3a32, roughness: 1, flatShading: true, side: THREE.DoubleSide }));
+    cone.position.y = 350;
+    volcano.add(cone);
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(70, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff6020 }));
+    glow.position.y = 690;
+    volcano.add(glow);
+    for (let i = 0; i < 6; i++) {
+      const flow = new THREE.Mesh(new THREE.PlaneGeometry(14, 260), new THREE.MeshBasicMaterial({ color: 0xff5010, transparent: true, opacity: 0.8 }));
+      const a = -0.7 + i * 0.28;
+      flow.position.set(Math.sin(a) * 200, 540, Math.cos(a) * 200);
+      flow.rotation.set(-0.55, a, 0);
+      volcano.add(flow);
+    }
+    this.levelGroup.add(volcano);
+    // Rauchsäule
+    for (let i = 0; i < 14; i++) {
+      const sm = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.cloudTex, color: 0x5a5550, transparent: true, opacity: 0.6, depthWrite: false }));
+      sm.userData = { t: i / 14 };
+      sm.position.set(1250, 660, -1500);
+      this.levelGroup.add(sm);
+      fx.smoke.push(sm);
+    }
+
+    // Dschungel: hohe Bäume und Baumfarne hinter der Spielebene
+    const bark = new THREE.MeshStandardMaterial({ color: 0x5a3e26, roughness: 1 });
+    const leaf = new THREE.MeshStandardMaterial({ color: 0x2e6a26, roughness: 0.9, flatShading: true });
+    const leaf2 = new THREE.MeshStandardMaterial({ color: 0x4a8a30, roughness: 0.9, side: THREE.DoubleSide });
+    const fernGeo = new THREE.PlaneGeometry(40, 9).translate(20, 0, 0);
+    for (let i = 0; i < 70; i++) {
+      const x = 380 + rnd() * (W - 300);
+      const z = -190 - rnd() * 560;
+      const g = new THREE.Group();
+      g.position.set(x, 26, z);
+      if (rnd() < 0.5) {
+        const h = 160 + rnd() * 220;
+        const tr = new THREE.Mesh(new THREE.CylinderGeometry(6, 11, h, 8), bark);
+        tr.position.y = h / 2;
+        g.add(tr);
+        for (let k = 0; k < 6; k++) {
+          const b = new THREE.Mesh(new THREE.IcosahedronGeometry(30 + rnd() * 25, 0), rnd() < 0.5 ? leaf : leaf2);
+          b.position.set((rnd() - 0.5) * 70, h - 10 + rnd() * 40, (rnd() - 0.5) * 60);
+          g.add(b);
+        }
+      } else {
+        // Baumfarn: kurzer Stamm, Wedel im Kreis
+        const h = 40 + rnd() * 60;
+        const tr = new THREE.Mesh(new THREE.CylinderGeometry(4, 6, h, 7), bark);
+        tr.position.y = h / 2;
+        g.add(tr);
+        for (let k = 0; k < 9; k++) {
+          const f = new THREE.Mesh(fernGeo, leaf2);
+          f.position.y = h;
+          f.rotation.set(0, (k / 9) * Math.PI * 2, -0.3 - rnd() * 0.4);
+          g.add(f);
+        }
+      }
+      this.levelGroup.add(g);
+    }
+    // Strand-Palmen am Anfang
+    for (const [x, z] of [[60, -160], [260, -220], [-120, -260]]) {
+      const g = new THREE.Group();
+      g.position.set(x, 30, z);
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(3, 5, 110, 7), bark);
+      tr.position.y = 55;
+      tr.rotation.z = 0.15;
+      g.add(tr);
+      for (let k = 0; k < 8; k++) {
+        const f = new THREE.Mesh(fernGeo, leaf2);
+        f.position.set(-8, 108, 0);
+        f.rotation.set(0, (k / 8) * Math.PI * 2, -0.5);
+        f.scale.setScalar(1.3);
+        g.add(f);
+      }
+      this.levelGroup.add(g);
+    }
+
+    // Langhals-Saurier grasen in der Ferne (Kulisse)
+    const sauroMat = new THREE.MeshStandardMaterial({ color: 0x7a8a6a, roughness: 0.9 });
+    for (const [x, z, s] of [[700, -1000, 1.6], [2100, -1150, 1.9]]) {
+      const g = new THREE.Group();
+      g.position.set(x, 26, z);
+      g.scale.setScalar(s);
+      const body = new THREE.Mesh(new THREE.SphereGeometry(40, 16, 12), sauroMat);
+      body.scale.set(1.6, 0.8, 0.8);
+      body.position.y = 80;
+      g.add(body);
+      const neck = new THREE.Group();
+      neck.position.set(50, 95, 0);
+      g.add(neck);
+      for (let i = 0; i < 8; i++) {
+        const seg = new THREE.Mesh(new THREE.SphereGeometry(11 - i * 0.8, 10, 8), sauroMat);
+        seg.position.set(i * 10, i * 15, 0);
+        neck.add(seg);
+      }
+      const head = new THREE.Mesh(new THREE.SphereGeometry(8, 10, 8), sauroMat);
+      head.scale.set(1.6, 0.8, 0.8);
+      head.position.set(88, 122, 0);
+      neck.add(head);
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(18, 150, 10).rotateZ(Math.PI / 2), sauroMat);
+      tail.position.set(-130, 75, 0);
+      tail.rotation.z = -0.15;
+      g.add(tail);
+      const legs = [];
+      for (const lx of [-35, 35]) {
+        for (const lz of [-18, 18]) {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(9, 10, 70, 8).translate(0, -35, 0), sauroMat);
+          leg.position.set(lx, 75, lz);
+          g.add(leg);
+          legs.push(leg);
+        }
+      }
+      this.levelGroup.add(g);
+      fx.sauropods.push({ g, neck, legs, ph: rnd() * 6, dir: rnd() < 0.5 ? 1 : -1 });
+    }
+
+    // Flugsaurier-Schwarm kreist am Himmel
+    const ptMat = new THREE.MeshStandardMaterial({ color: 0x8a5a3a, roughness: 0.8, side: THREE.DoubleSide });
+    for (let i = 0; i < 6; i++) {
+      const p = this.makePterosaur(ptMat);
+      p.root.scale.setScalar(1.6);
+      this.levelGroup.add(p.root);
+      fx.flock.push({ p, cx: 400 + rnd() * (W - 800), r: 120 + rnd() * 160, y: 480 + rnd() * 200, z: -500 - rnd() * 500, ph: rnd() * 6, sp: 0.004 + rnd() * 0.004 });
+    }
+  }
+
+  // Flugsaurier: schlanker Körper, Kopf mit langem Schnabel und Kamm, Flügel
+  makePterosaur(mat) {
+    const root = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(2.6, 12, 4, 8).rotateZ(Math.PI / 2), mat);
+    root.add(body);
+    const head = new THREE.Group();
+    head.position.set(9, 2, 0);
+    root.add(head);
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(1.6, 14, 6).rotateZ(-Math.PI / 2), mat);
+    beak.position.x = 8;
+    head.add(beak);
+    const crest = new THREE.Mesh(new THREE.ConeGeometry(1.4, 10, 5).rotateZ(Math.PI / 2 + 0.5), mat);
+    crest.position.set(-4, 3, 0);
+    head.add(crest);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.8, 6, 5), new THREE.MeshBasicMaterial({ color: 0x111111 }));
+    eye.position.set(1, 1, 1.5);
+    head.add(eye);
+    const wings = [-1, 1].map((sz) => {
+      const shape = new THREE.Shape();
+      shape.moveTo(-5, 0);
+      shape.lineTo(6, 0);
+      shape.lineTo(0, 26);
+      shape.lineTo(-7, 6);
+      const w = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(Math.PI / 2), mat);
+      if (sz < 0) w.scale.z = -1;
+      const pivot = new THREE.Group();
+      pivot.add(w);
+      root.add(pivot);
+      return pivot;
+    });
+    return { root, wings, head };
+  }
+
+  // "Wolki": kleine Gewitterwolke mit grimmigem Gesicht
+  makeWolki() {
+    const root = new THREE.Group();
+    const body = new THREE.Group();
+    root.add(body);
+    const cloud = new THREE.MeshStandardMaterial({ color: 0x5a6478, roughness: 1 });
+    for (const [x, y, r] of [[0, 0, 11], [-10, -2, 8], [10, -2, 8], [-5, 6, 8], [6, 6, 7]]) {
+      const b = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), cloud);
+      b.position.set(x, y, 0);
+      b.castShadow = true;
+      body.add(b);
+    }
+    const white = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const black = new THREE.MeshBasicMaterial({ color: 0x111111 });
+    for (const sx of [-1, 1]) {
+      const e = new THREE.Mesh(new THREE.SphereGeometry(2.4, 10, 8), white);
+      e.position.set(sx * 4, 1, 10);
+      body.add(e);
+      const p = new THREE.Mesh(new THREE.SphereGeometry(1.2, 8, 6), black);
+      p.position.set(sx * 4, 0.6, 12);
+      body.add(p);
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1, 1), black);
+      brow.position.set(sx * 4, 4, 11.5);
+      brow.rotation.z = -sx * 0.5;
+      body.add(brow);
+    }
+    const zig = new THREE.Mesh(new THREE.ConeGeometry(2, 9, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: 0xffe040 }));
+    zig.position.set(0, -12, 0);
+    body.add(zig);
+    this.levelGroup.add(root);
+    return { root, body, phase: 0, burst: false, spin: 0, wolki: true };
+  }
+
+  // Kiesel-Krabbler: flacher Steinpanzer mit leuchtenden Kristallen, sechs Beine
+  makeRockCrab() {
+    const root = new THREE.Group();
+    const body = new THREE.Group();
+    root.add(body);
+    const rock = new THREE.MeshStandardMaterial({ color: 0x5a5a66, roughness: 0.9, flatShading: true });
+    const shell = new THREE.Mesh(new THREE.DodecahedronGeometry(11, 0), rock);
+    shell.scale.set(1.3, 0.6, 1);
+    shell.position.y = 10;
+    shell.castShadow = true;
+    body.add(shell);
+    const crystal = new THREE.MeshStandardMaterial({ color: 0x7af0ff, emissive: 0x2aa0c0, roughness: 0.2 });
+    for (const [x, z, h] of [[-3, 2, 8], [3, -3, 6], [0, 0, 10]]) {
+      const c = new THREE.Mesh(new THREE.OctahedronGeometry(2.5), crystal);
+      c.scale.y = h / 4;
+      c.position.set(x, 17, z);
+      body.add(c);
+    }
+    const eye = new THREE.MeshBasicMaterial({ color: 0xff4040 });
+    for (const z of [-3, 3]) {
+      const e = new THREE.Mesh(new THREE.SphereGeometry(1.4, 8, 6), eye);
+      e.position.set(13, 11, z);
+      body.add(e);
+    }
+    const legs = [];
+    for (const x of [-7, 0, 7]) {
+      for (const sz of [-1, 1]) {
+        const l = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.7, 10, 5).translate(0, -5, 0), rock);
+        l.position.set(x, 9, sz * 9);
+        body.add(l);
+        legs.push(l);
+      }
+    }
+    this.levelGroup.add(root);
+    return { root, body, legs, phase: Math.random() * 6, burst: false, spin: 0, crab: true };
+  }
+
+  // Flugsaurier als Gegner (größer als die Kulissen-Flieger)
+  makeFlyerEnemy() {
+    const p = this.makePterosaur(new THREE.MeshStandardMaterial({ color: 0xa05a2a, roughness: 0.8, side: THREE.DoubleSide }));
+    p.root.scale.setScalar(1.4);
+    const root = new THREE.Group();
+    root.add(p.root);
+    this.levelGroup.add(root);
+    return { root, body: p.root, p, phase: 0, burst: false, spin: 0, flyer: true };
+  }
+
+  // Kleiner Raubsaurier ("Flitzer"): Körper waagerecht, langer Schwanz,
+  // Kopf mit Zähnen, zwei kräftige Beine, Streifen
+  makeRaptor() {
+    const root = new THREE.Group();
+    const body = new THREE.Group();
+    root.add(body);
+    const skin = new THREE.MeshStandardMaterial({ color: 0x5a8a3a, roughness: 0.7 });
+    const stripe = new THREE.MeshStandardMaterial({ color: 0x2a4a1a, roughness: 0.7 });
+    const mk = (geo, mat, x, y, z, parent = body) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      parent.add(m);
+      return m;
+    };
+    mk(new THREE.SphereGeometry(8, 12, 10), skin, 0, 22, 0).scale.set(1.5, 0.8, 0.7);
+    for (const x of [-6, 0, 6]) mk(new THREE.BoxGeometry(2, 6, 11), stripe, x, 26, 0);
+    const tail = mk(new THREE.ConeGeometry(5, 26, 8).rotateZ(Math.PI / 2), skin, -22, 24, 0);
+    tail.rotation.z = 0.15;
+    const neck = mk(new THREE.CylinderGeometry(2.6, 3.4, 10, 8), skin, 11, 28, 0);
+    neck.rotation.z = -0.7;
+    const head = new THREE.Group();
+    head.position.set(16, 33, 0);
+    body.add(head);
+    mk(new THREE.BoxGeometry(12, 5, 5.5), skin, 3, 0.5, 0, head);
+    const jaw = mk(new THREE.BoxGeometry(10, 2, 5), skin, 3, -2.5, 0, head);
+    for (let i = 0; i < 4; i++) mk(new THREE.ConeGeometry(0.6, 2, 4).rotateX(Math.PI), new THREE.MeshStandardMaterial({ color: 0xf4f0e0 }), 0 + i * 2.6, -1.4, 2.4, head);
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffcc20 });
+    for (const z of [-2.8, 2.8]) mk(new THREE.SphereGeometry(1.2, 8, 6), eyeMat, 1, 2, z, head);
+    const legs = [-1, 1].map((sz) => {
+      const leg = new THREE.Group();
+      leg.position.set(2, 18, sz * 4);
+      body.add(leg);
+      mk(new THREE.CylinderGeometry(2.6, 1.8, 10, 6).translate(0, -5, 0), skin, 0, 0, 0, leg).rotation.z = 0.3;
+      mk(new THREE.CylinderGeometry(1.4, 1.2, 10, 6).translate(0, -5, 0), skin, 3, -9, 0, leg).rotation.z = -0.3;
+      return leg;
+    });
+    this.levelGroup.add(root);
+    return { root, body, legs, head, jaw, phase: Math.random() * 6, burst: false, spin: 0, raptor: true };
+  }
+
+  // Der T-Rex der Verfolgungsjagd: groß, schwer, Beine im Schritttakt,
+  // Maul öffnet sich beim Brüllen, jeder Schritt lässt den Boden beben
+  buildTRex(chaser) {
+    const root = new THREE.Group();
+    const body = new THREE.Group();
+    root.add(body);
+    const skin = new THREE.MeshStandardMaterial({ color: 0x6a5a3a, roughness: 0.8 });
+    const belly = new THREE.MeshStandardMaterial({ color: 0xb0a070, roughness: 0.8 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x3a2e1e, roughness: 0.8 });
+    const mk = (geo, mat, x, y, z, parent = body) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      parent.add(m);
+      return m;
+    };
+    mk(new THREE.SphereGeometry(30, 18, 14), skin, 0, 82, 0).scale.set(1.5, 0.85, 0.75);
+    mk(new THREE.SphereGeometry(24, 14, 10), belly, 6, 72, 0).scale.set(1.3, 0.7, 0.7);
+    const tail = mk(new THREE.ConeGeometry(20, 110, 12).rotateZ(Math.PI / 2), skin, -90, 90, 0);
+    tail.rotation.z = 0.12;
+    for (let i = 0; i < 7; i++) mk(new THREE.ConeGeometry(3, 8, 5), dark, -30 + i * 10, 108 - Math.abs(i - 3) * 1.5, 0);
+    const neck = mk(new THREE.CylinderGeometry(13, 17, 30, 12), skin, 36, 104, 0);
+    neck.rotation.z = -0.8;
+    const head = new THREE.Group();
+    head.position.set(52, 118, 0);
+    body.add(head);
+    mk(new THREE.BoxGeometry(42, 18, 22), skin, 12, 4, 0, head);
+    mk(new THREE.BoxGeometry(14, 6, 23), dark, 4, 13, 0, head); // Brauenwulst
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffb020 });
+    for (const z of [-11.5, 11.5]) {
+      mk(new THREE.SphereGeometry(2.6, 10, 8), eyeMat, 6, 9, z, head);
+      mk(new THREE.SphereGeometry(1.2, 8, 6), new THREE.MeshBasicMaterial({ color: 0x111111 }), 7, 9, z * 1.08, head);
+    }
+    const toothMat = new THREE.MeshStandardMaterial({ color: 0xf4f0e0 });
+    for (let i = 0; i < 7; i++) {
+      for (const z of [-10, 10]) mk(new THREE.ConeGeometry(1.4, 5, 5).rotateX(Math.PI), toothMat, 0 + i * 5, -6, z, head);
+    }
+    const jaw = new THREE.Group();
+    jaw.position.set(-6, -5, 0);
+    head.add(jaw);
+    mk(new THREE.BoxGeometry(38, 7, 20), skin, 18, -4, 0, jaw);
+    for (let i = 0; i < 6; i++) for (const z of [-9, 9]) mk(new THREE.ConeGeometry(1.2, 4, 5), toothMat, 8 + i * 5, 1, z, jaw);
+    for (const z of [-14, 14]) {
+      const arm = mk(new THREE.CylinderGeometry(2.2, 1.8, 16, 6), skin, 30, 74, z);
+      arm.rotation.z = -0.9;
+    }
+    const legs = [-1, 1].map((sz) => {
+      const hip = new THREE.Group();
+      hip.position.set(-6, 74, sz * 18);
+      body.add(hip);
+      mk(new THREE.SphereGeometry(16, 12, 10), skin, 0, -4, 0, hip).scale.set(1, 1.4, 0.8);
+      const knee = new THREE.Group();
+      knee.position.set(4, -30, 0);
+      hip.add(knee);
+      mk(new THREE.CylinderGeometry(7, 5, 34, 8).translate(0, -17, 0), skin, 0, 0, 0, knee);
+      const foot = mk(new THREE.BoxGeometry(22, 6, 12), dark, 6, -36, 0, knee);
+      foot.castShadow = true;
+      return { hip, knee };
+    });
+    root.position.set(chaser.x - 70, 30, -30);
+    this.levelGroup.add(root);
+    this.trex = { root, body, head, jaw, legs, phase: 0, lastStep: 0 };
+  }
+
+  updateTRex(chaser, now) {
+    if (!chaser) return;
+    if (!this.trex) this.buildTRex(chaser);
+    const tx = this.trex;
+    // Schnauze bei chaser.x – der Körper steht etwa 70 dahinter
+    tx.root.position.x = chaser.x - 70;
+    // lauert zuerst hinten im Dschungel, beim Start der Jagd stapft er nach vorn
+    tx.root.position.z = lerp(tx.root.position.z, chaser.active ? -30 : -260, 0.03);
+    const speed = Math.abs(chaser.vx || 0);
+    tx.phase += speed * 0.055;
+    const s = Math.sin(tx.phase);
+    tx.legs.forEach((l, i) => {
+      const k = i ? -s : s;
+      l.hip.rotation.z = k * 0.55;
+      l.knee.rotation.z = -Math.max(0, -k) * 0.7;
+    });
+    tx.body.position.y = Math.abs(Math.cos(tx.phase)) * 4 * Math.min(1, speed);
+    tx.body.rotation.z = Math.sin(tx.phase * 2) * 0.03 - (speed > 0.5 ? 0.08 : 0);
+    const roar = chaser.roar > 0 ? Math.min(1, chaser.roar / 20) : 0;
+    tx.jaw.rotation.z = -0.1 - roar * 0.7 - (speed > 0.5 ? Math.abs(s) * 0.1 : 0);
+    tx.head.rotation.z = roar * 0.25 + Math.sin(now / 600) * 0.04;
+    // Schritt: Boden bebt, Staub fliegt (stärker, je näher der Spieler ist)
+    const step = Math.floor(tx.phase / Math.PI);
+    if (step !== tx.lastStep && speed > 0.3) {
+      tx.lastStep = step;
+      const near = clamp(1 - Math.abs(this.cam ? this.camera.position.x - chaser.x : 400) / 600, 0.2, 1);
+      this.shake = Math.max(this.shake, 4 * near);
+      const fx = chaser.x - 60 + (step % 2 ? 10 : -10);
+      for (let i = 0; i < 14; i++) {
+        const a = Math.random() * Math.PI * 2;
+        this.particles.emit(fx, 31, -30 + Math.sin(a) * 15, Math.cos(a) * 1.5, 0.5 + Math.random(), Math.sin(a) * 1.5, 30, 0.6, 0.03, 0.9, TINT.sand);
+      }
+    }
+    if (roar > 0.5 && Math.random() < 0.5) this.shake = Math.max(this.shake, 2);
+  }
+
+  updateJungle(now) {
+    const fx = this.jungleFx;
+    if (!fx) return;
+    for (const sm of fx.smoke) {
+      sm.userData.t = (sm.userData.t + 0.0015) % 1;
+      const k = sm.userData.t;
+      sm.position.set(1250 + k * 260, 660 + k * 700, -1500);
+      sm.scale.set(120 + k * 500, 90 + k * 300, 1);
+      sm.material.opacity = 0.6 * (1 - k);
+    }
+    for (const sp of fx.sauropods) {
+      sp.ph += 0.01;
+      sp.g.position.x += 0.08 * sp.dir;
+      sp.neck.rotation.z = -0.5 + Math.sin(sp.ph) * 0.35; // Kopf hinunter zum Grasen und wieder hoch
+      sp.legs.forEach((l, i) => (l.rotation.z = Math.sin(sp.ph * 3 + (i % 2) * Math.PI) * 0.12));
+    }
+    for (const f of fx.flock) {
+      f.ph += f.sp;
+      f.p.root.position.set(f.cx + Math.cos(f.ph) * f.r, f.y + Math.sin(f.ph * 3) * 10, f.z + Math.sin(f.ph) * f.r * 0.4);
+      f.p.root.rotation.y = -f.ph - Math.PI / 2;
+      const flap = Math.sin(now / 160 + f.ph * 10) * 0.6;
+      f.p.wings[0].rotation.x = flap;
+      f.p.wings[1].rotation.x = -flap;
+    }
+  }
+
+  // Schurken-Labor im Vulkan: Lava unten, Felswände, Laufstege mit
+  // Kisten schleppenden Helfern, Glastanks, Monitore, Warnleuchten und
+  // eine riesige Schrumpfstrahl-Kanone
+  buildLab(level) {
+    const rnd = seeded(level.id * 7919 + 17);
+    const W = level.worldWidth;
+
+    // Lavasee unter allem
+    const lavaTex = makeLavaTexture();
+    lavaTex.repeat.set((W + 3000) / 300, 8);
+    const lava = new THREE.Mesh(
+      new THREE.PlaneGeometry(W + 3000, 2400).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ map: lavaTex, color: 0xffffff }),
+    );
+    lava.position.set(W / 2, -80, -900);
+    this.levelGroup.add(lava);
+    this.lava = { tex: lavaTex, mat: lava.material };
+    for (let i = 0; i < 5; i++) {
+      const l = new THREE.PointLight(0xff5010, 2.2, 520, 1.2);
+      l.position.set(i * (W / 4), -40, -60);
+      this.levelGroup.add(l);
+    }
+
+    // Vulkanwände (Fels, von unten rot angestrahlt)
+    const rockT = this.caveTex.clone();
+    rockT.repeat.set((W + 3000) / 160, 10);
+    rockT.needsUpdate = true;
+    const wall = new THREE.Mesh(
+      new THREE.PlaneGeometry(W + 3000, 1600),
+      new THREE.MeshStandardMaterial({ map: rockT, color: 0x5a3a30, roughness: 1 }),
+    );
+    wall.position.set(W / 2, 400, -620);
+    this.levelGroup.add(wall);
+
+    const M = {
+      steel: new THREE.MeshStandardMaterial({ color: 0x8a929e, metalness: 0.8, roughness: 0.35, envMap: this.envMap }),
+      dark: new THREE.MeshStandardMaterial({ color: 0x2a2e36, metalness: 0.6, roughness: 0.5 }),
+      glass: new THREE.MeshStandardMaterial({ color: 0xbfe0ff, transparent: true, opacity: 0.25, roughness: 0.05, metalness: 0.1, envMap: this.envMap }),
+      goo: new THREE.MeshStandardMaterial({ color: 0x6aff4a, emissive: 0x2a9a1a, transparent: true, opacity: 0.8 }),
+      red: new THREE.MeshBasicMaterial({ color: 0xff2020 }),
+    };
+
+    // Laufsteg hinten mit Geländer
+    const walkY = 260;
+    const walk = new THREE.Mesh(new THREE.BoxGeometry(W + 1200, 6, 40), M.dark);
+    walk.position.set(W / 2, walkY, -340);
+    this.levelGroup.add(walk);
+    const rail = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, W + 1200, 6).rotateZ(Math.PI / 2), M.steel);
+    rail.position.set(W / 2, walkY + 26, -322);
+    this.levelGroup.add(rail);
+    for (let x = -500; x < W + 600; x += 60) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 26, 5), M.steel);
+      post.position.set(x, walkY + 13, -322);
+      this.levelGroup.add(post);
+      const strut = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, walkY + 80, 6), M.dark);
+      if (x % 240 === 100 || x % 240 === -140) {
+        strut.position.set(x, walkY / 2 - 40, -340);
+        this.levelGroup.add(strut);
+      }
+    }
+
+    // Helfer auf dem Laufsteg, die Kisten schleppen (nur Kulisse)
+    const crateMat = new THREE.MeshStandardMaterial({ color: 0xa07a40, roughness: 0.9 });
+    this.labFx = { workers: [], beacons: [], bubbles: [], walkY };
+    for (let i = 0; i < 6; i++) {
+      const v = this.makeKnubbel(true);
+      const crate = new THREE.Mesh(new THREE.BoxGeometry(14, 12, 12), crateMat);
+      crate.position.set(0, 30, 0);
+      v.body.add(crate);
+      v.root.position.set(rnd() * W, walkY + 3, -340);
+      v.root.scale.setScalar(1.2);
+      this.labFx.workers.push({ v, speed: (rnd() < 0.5 ? -1 : 1) * (0.4 + rnd() * 0.5) });
+    }
+
+    // Glastanks mit blubbernder grüner Flüssigkeit
+    for (const x of [250, 900, 1450, 2000]) {
+      const g = new THREE.Group();
+      g.position.set(x, -40, -230);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(28, 30, 12, 20), M.dark);
+      base.position.y = 6;
+      g.add(base);
+      const goo = new THREE.Mesh(new THREE.CylinderGeometry(24, 24, 120, 20), M.goo);
+      goo.position.y = 72;
+      g.add(goo);
+      const glass = new THREE.Mesh(new THREE.CylinderGeometry(26, 26, 150, 20, 1, true), M.glass);
+      glass.position.y = 87;
+      g.add(glass);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(28, 28, 10, 20), M.steel);
+      cap.position.y = 166;
+      g.add(cap);
+      const light = new THREE.PointLight(0x6aff4a, 1.2, 200, 1.5);
+      light.position.set(0, 80, 40);
+      g.add(light);
+      this.levelGroup.add(g);
+      this.labFx.bubbles.push({ x, y: -40 + 20, z: -230 });
+    }
+
+    // Monitore mit Bauplänen
+    for (const [x, y, kind] of [[600, 400, 0], [1300, 420, 1], [1850, 400, 2]]) {
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(150, 96, 8), M.dark);
+      frame.position.set(x, y, -560);
+      this.levelGroup.add(frame);
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(138, 86), new THREE.MeshBasicMaterial({ map: makeMonitorTexture(kind) }));
+      scr.position.set(x, y, -555.8);
+      this.levelGroup.add(scr);
+    }
+
+    // Rotierende Warnleuchten
+    for (let x = 100; x < W; x += 400) {
+      const g = new THREE.Group();
+      g.position.set(x, walkY + 70, -360);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(6, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.red);
+      g.add(lamp);
+      const spot = new THREE.SpotLight(0xff2020, 3, 500, 0.35, 0.5, 1.2);
+      spot.position.set(0, 4, 0);
+      const target = new THREE.Object3D();
+      target.position.set(100, -40, 0);
+      g.add(spot, target);
+      spot.target = target;
+      this.levelGroup.add(g);
+      this.labFx.beacons.push(g);
+    }
+
+    // Schrumpfstrahl-Kanone über der Gegenband-Halle
+    const ray = new THREE.Group();
+    ray.position.set(1380, 520, -300);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(22, 34, 160, 20).rotateZ(Math.PI / 2), M.steel);
+    ray.add(barrel);
+    for (let i = 0; i < 4; i++) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(28 - i * 2.5, 3, 8, 24).rotateY(Math.PI / 2), M.dark);
+      ring.position.x = -50 + i * 30;
+      ray.add(ring);
+    }
+    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(14, 16, 12), new THREE.MeshBasicMaterial({ color: 0x5af0ff }));
+    muzzle.position.x = 86;
+    ray.add(muzzle);
+    ray.rotation.z = -0.35;
+    this.levelGroup.add(ray);
+    this.labFx.ray = { muzzle };
+
+    // Glut und Funken steigen aus der Lava (Konvektion)
+    const n = 220;
+    const ep = new Float32Array(n * 3);
+    const speed = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      ep[i * 3] = -300 + rnd() * (W + 600);
+      ep[i * 3 + 1] = -80 + rnd() * 500;
+      ep[i * 3 + 2] = -500 + rnd() * 560;
+      speed[i] = 0.4 + rnd() * 0.8;
+    }
+    const eg = new THREE.BufferGeometry();
+    eg.setAttribute("position", new THREE.BufferAttribute(ep, 3));
+    this.labFx.embers = {
+      points: new THREE.Points(
+        eg,
+        new THREE.PointsMaterial({ size: 3, map: this.dotTex, color: 0xffa040, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
+      ),
+      speed,
+    };
+    this.levelGroup.add(this.labFx.embers.points);
+  }
+
+  updateLab(now) {
+    const fx = this.labFx;
+    if (!fx) return;
+    if (this.lava) {
+      this.lava.tex.offset.x = now / 90000;
+      this.lava.tex.offset.y = Math.sin(now / 4000) * 0.05;
+      const k = 0.85 + Math.sin(now / 600) * 0.1;
+      this.lava.mat.color.setRGB(k, k, k);
+    }
+    const W = this.level.worldWidth;
+    for (const w of fx.workers) {
+      const r = w.v.root;
+      r.position.x += w.speed;
+      if (r.position.x > W + 400) r.position.x = -400;
+      if (r.position.x < -400) r.position.x = W + 400;
+      w.v.phase += Math.abs(w.speed) * 0.3;
+      this.animateKnubbel(w.v, w.speed > 0 ? 1 : -1, Math.abs(w.speed));
+    }
+    fx.beacons.forEach((b, i) => (b.rotation.y = now / 300 + i));
+    if (fx.ray) fx.ray.muzzle.scale.setScalar(1 + Math.sin(now / 150) * 0.15);
+    // Blasen im Tank
+    for (const b of fx.bubbles) {
+      if (Math.random() < 0.3) {
+        this.particles.emit(
+          b.x + (Math.random() - 0.5) * 30, b.y + Math.random() * 20, b.z + (Math.random() - 0.5) * 20,
+          0, 0.8 + Math.random() * 0.6, 0, 120, 0.8, 0, 1, [0.6, 1.3, 0.5],
+        );
+      }
+    }
+    const e = fx.embers;
+    const a = e.points.geometry.attributes.position.array;
+    for (let i = 0; i < e.speed.length; i++) {
+      a[i * 3 + 1] += e.speed[i];
+      a[i * 3] += Math.sin(now / 900 + i) * 0.2;
+      if (a[i * 3 + 1] > 520) a[i * 3 + 1] = -80;
+    }
+    e.points.geometry.attributes.position.needsUpdate = true;
+  }
+
+  // "Knubbel": eigener Laborhelfer – runder Fellball (lila/orange),
+  // zwei Stielaugen, Antenne mit Leuchtkugel, kleine Füße
+  makeKnubbel(decor = false) {
+    const root = new THREE.Group();
+    const body = new THREE.Group();
+    root.add(body);
+    const furCol = Math.random() < 0.5 ? 0x9a4adf : 0xff8a2a;
+    const fur = new THREE.MeshStandardMaterial({ color: furCol, roughness: 1, flatShading: true });
+    const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(11, 1), fur);
+    ball.position.y = 14;
+    ball.castShadow = true;
+    body.add(ball);
+    // Fellbüschel
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      const tuft = new THREE.Mesh(new THREE.ConeGeometry(2.2, 5, 4), fur);
+      tuft.position.set(Math.cos(a) * 10, 16 + Math.sin(a * 2) * 5, Math.sin(a) * 10);
+      tuft.lookAt(tuft.position.x * 2, tuft.position.y, tuft.position.z * 2);
+      tuft.rotateX(Math.PI / 2);
+      body.add(tuft);
+    }
+    const white = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const black = new THREE.MeshBasicMaterial({ color: 0x111111 });
+    const stalkMat = new THREE.MeshStandardMaterial({ color: furCol });
+    const eyes = [-1, 1].map((sz) => {
+      const st = new THREE.Group();
+      st.position.set(4, 22, sz * 4);
+      st.rotation.x = sz * 0.35;
+      body.add(st);
+      const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 8, 5), stalkMat);
+      stalk.position.y = 4;
+      st.add(stalk);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(3.4, 12, 10), white);
+      eye.position.y = 9;
+      st.add(eye);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(1.6, 8, 6), black);
+      pupil.position.set(2.4, 9, 0);
+      st.add(pupil);
+      return st;
+    });
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 10, 4), new THREE.MeshStandardMaterial({ color: 0x2a2a2a }));
+    ant.position.set(-3, 28, 0);
+    ant.rotation.z = 0.4;
+    body.add(ant);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(1.8, 8, 6), new THREE.MeshBasicMaterial({ color: 0x6aff4a }));
+    bulb.position.set(-5, 33, 0);
+    body.add(bulb);
+    const mouth = new THREE.Mesh(new THREE.TorusGeometry(3, 0.7, 5, 12, Math.PI), black);
+    mouth.position.set(10.5, 11, 0);
+    mouth.rotation.set(0, Math.PI / 2, Math.PI);
+    body.add(mouth);
+    const feet = [-1, 1].map((sz) => {
+      const f = new THREE.Mesh(new THREE.SphereGeometry(3, 8, 6), new THREE.MeshStandardMaterial({ color: 0x2a2a30 }));
+      f.scale.set(1.5, 0.7, 1);
+      f.position.set(1, 2, sz * 5);
+      body.add(f);
+      return f;
+    });
+    this.levelGroup.add(root);
+    return { root, body, eyes, feet, phase: Math.random() * 6, burst: false, spin: 0, knubbel: true, decor };
+  }
+
+  animateKnubbel(v, facing, speed) {
+    v.body.position.y = Math.abs(Math.sin(v.phase)) * 3;
+    v.body.rotation.z = Math.sin(v.phase) * 0.1;
+    v.feet.forEach((f, i) => (f.position.x = 1 + Math.sin(v.phase + i * Math.PI) * 3));
+    v.eyes.forEach((e, i) => (e.rotation.z = Math.sin(v.phase * 0.7 + i * 2) * 0.25));
+    v.root.rotation.y = lerp(v.root.rotation.y, facing === 1 ? -0.3 : Math.PI + 0.3, 0.15);
   }
 
   // Steinzeit-Höhle: Rückwand mit Malereien, Höhlenboden mit Stalagmiten,
@@ -5657,6 +7093,193 @@ export class World3D {
     g.add(this.goalRing);
   }
 
+  // Blitzableiter-Turm: Steinturm mit Metallspitze und Kristallkugel.
+  // Im Ziel schlägt ein gewaltiger Blitz ein, Ringe laufen den Turm hinab.
+  buildGoalTower(goal) {
+    const g = new THREE.Group();
+    g.position.set(goal.x + goal.w / 2, wy(goal.y + goal.h), 0);
+    this.levelGroup.add(g);
+    this.goalGroup = g;
+    const Z = -26;
+    const stone = new THREE.MeshStandardMaterial({ map: this.stoneTex, color: 0x8a92a0, roughness: 0.9 });
+    const metal = new THREE.MeshStandardMaterial({ color: 0xd0d8e0, metalness: 0.9, roughness: 0.25, envMap: this.envMap });
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(12, 16, 90, 10), stone);
+    tower.position.set(0, 45, Z);
+    tower.castShadow = true;
+    g.add(tower);
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(16, 14, 8, 10), stone);
+    crown.position.set(0, 94, Z);
+    g.add(crown);
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(9, 18, 14), new THREE.MeshStandardMaterial({ color: 0x9af0ff, emissive: 0x2a8ab0, emissiveIntensity: 0.5, roughness: 0.1, transparent: true, opacity: 0.9 }));
+    orb.position.set(0, 108, Z);
+    g.add(orb);
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.6, 40, 8), metal);
+    rod.position.set(0, 135, Z);
+    g.add(rod);
+    // Kupferleitung am Turm hinunter in die Erde
+    const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 100, 6), new THREE.MeshStandardMaterial({ color: 0xc07a40, metalness: 0.8, roughness: 0.3 }));
+    wire.position.set(13, 50, Z + 6);
+    g.add(wire);
+    const rings = [0, 1, 2].map(() => {
+      const r = new THREE.Mesh(new THREE.TorusGeometry(17, 1.4, 6, 24).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xbff0ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+      r.position.set(0, 90, Z);
+      g.add(r);
+      return r;
+    });
+    const boltMat = new THREE.MeshBasicMaterial({ color: 0xf0fbff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+    const bolt = new THREE.Group();
+    let x = (Math.random() - 0.5) * 30;
+    let y = 600;
+    for (let i = 0; i < 12; i++) {
+      const ny = 600 - ((i + 1) / 12) * (600 - 155);
+      const nx = i === 11 ? 0 : (Math.random() - 0.5) * 50;
+      const len = Math.hypot(nx - x, ny - y);
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(4, len + 2, 4), boltMat);
+      seg.position.set((x + nx) / 2, (y + ny) / 2, Z);
+      seg.rotation.z = Math.atan2(x - nx, ny - y) + Math.PI;
+      bolt.add(seg);
+      x = nx;
+      y = ny;
+    }
+    g.add(bolt);
+    const light = new THREE.PointLight(0x9ae8ff, 1, 260, 1.3);
+    light.position.set(0, 110, Z + 20);
+    g.add(light);
+    this.tower = { orb, rings, boltMat, light, t: 0 };
+
+    const label = makeTextSprite("ZIEL", 10);
+    label.position.set(0, 165, 0);
+    g.add(label);
+    this.goalRing = new THREE.Mesh(
+      new THREE.RingGeometry(16, 18, 48).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0x9ae8ff, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }),
+    );
+    this.goalRing.position.y = 0.6;
+    g.add(this.goalRing);
+  }
+
+  // Nest mit drei Eiern – im Ziel schlüpft ein Dino-Baby
+  buildGoalNest(goal) {
+    const g = new THREE.Group();
+    g.position.set(goal.x + goal.w / 2, wy(goal.y + goal.h), 0);
+    this.levelGroup.add(g);
+    this.goalGroup = g;
+    const Z = -18;
+    const twig = new THREE.MeshStandardMaterial({ color: 0x7a5a32, roughness: 1 });
+    const rnd = seeded(31337);
+    for (let i = 0; i < 26; i++) {
+      const a = (i / 26) * Math.PI * 2;
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 18 + rnd() * 8, 4), twig);
+      st.position.set(Math.cos(a) * 18, 4 + rnd() * 3, Z + Math.sin(a) * 13);
+      st.rotation.set(Math.PI / 2 + (rnd() - 0.5) * 0.6, 0, a + (rnd() - 0.5));
+      g.add(st);
+    }
+    const shellMat = new THREE.MeshStandardMaterial({ color: 0xf0e6d0, roughness: 0.6 });
+    const eggs = [];
+    for (const [x, z, r] of [[-7, -3, 0.2], [7, -1, -0.2], [0, 5, 0]]) {
+      const egg = new THREE.Group();
+      egg.position.set(x, 4, Z + z);
+      egg.rotation.z = r;
+      const bottom = new THREE.Mesh(new THREE.SphereGeometry(6, 14, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), shellMat);
+      bottom.scale.y = 1.4;
+      egg.add(bottom);
+      const top = new THREE.Mesh(new THREE.SphereGeometry(6, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), shellMat);
+      top.scale.y = 1.4;
+      egg.add(top);
+      for (let k = 0; k < 4; k++) {
+        const spot = new THREE.Mesh(new THREE.SphereGeometry(1.2, 6, 5), new THREE.MeshStandardMaterial({ color: 0x8a7a5a }));
+        const a = rnd() * Math.PI * 2;
+        spot.position.set(Math.cos(a) * 5.5, (rnd() - 0.3) * 8, Math.sin(a) * 5.5);
+        egg.add(spot);
+      }
+      g.add(egg);
+      eggs.push({ egg, top });
+    }
+    // Baby im mittleren Ei
+    const baby = new THREE.Group();
+    baby.position.set(0, 2, 0);
+    eggs[2].egg.add(baby);
+    const bskin = new THREE.MeshStandardMaterial({ color: 0x7ac04a, roughness: 0.6 });
+    const bh = new THREE.Mesh(new THREE.SphereGeometry(4.5, 12, 10), bskin);
+    bh.scale.set(1.3, 1, 1);
+    baby.add(bh);
+    for (const z of [-2, 2]) {
+      const e = new THREE.Mesh(new THREE.SphereGeometry(1.3, 8, 6), new THREE.MeshBasicMaterial({ color: 0x111111 }));
+      e.position.set(3, 1.6, z * 1.2);
+      baby.add(e);
+    }
+    baby.visible = false;
+    this.nest = { eggs, baby, hatch: 0 };
+
+    const label = makeTextSprite("ZIEL", 10);
+    label.position.set(0, 44, 0);
+    g.add(label);
+    this.goalRing = new THREE.Mesh(
+      new THREE.RingGeometry(16, 18, 48).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0xd8ff90, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }),
+    );
+    this.goalRing.position.y = 0.6;
+    g.add(this.goalRing);
+  }
+
+  // Schurken-Rakete auf der Startrampe: im Ziel zündet sie und hebt ab
+  // (Rückstoß: Gas nach unten, Rakete nach oben)
+  buildGoalRocket(goal) {
+    const g = new THREE.Group();
+    g.position.set(goal.x + goal.w / 2, wy(goal.y + goal.h), 0);
+    this.levelGroup.add(g);
+    this.goalGroup = g;
+    const Z = -34;
+    const body = new THREE.MeshStandardMaterial({ color: 0xe8e8f0, metalness: 0.4, roughness: 0.35, envMap: this.envMap });
+    const accent = new THREE.MeshStandardMaterial({ color: 0x8a2ad0, metalness: 0.3, roughness: 0.4 });
+    const rocket = new THREE.Group();
+    rocket.position.set(0, 0, Z);
+    g.add(rocket);
+    const hull = new THREE.Mesh(new THREE.CylinderGeometry(10, 12, 60, 20), body);
+    hull.position.y = 36;
+    hull.castShadow = true;
+    rocket.add(hull);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(10, 22, 20), accent);
+    nose.position.y = 77;
+    rocket.add(nose);
+    for (let i = 0; i < 4; i++) {
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(1.5, 18, 12), accent);
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      fin.position.set(Math.cos(a) * 13, 12, Math.sin(a) * 13);
+      fin.rotation.y = -a;
+      rocket.add(fin);
+    }
+    const win = new THREE.Mesh(new THREE.CircleGeometry(4, 16), new THREE.MeshBasicMaterial({ color: 0x5af0ff }));
+    win.position.set(0, 52, 10.6);
+    rocket.add(win);
+    const stripe = new THREE.Mesh(new THREE.CylinderGeometry(10.6, 10.6, 4, 20, 1, true), new THREE.MeshStandardMaterial({ map: this.hazardTex }));
+    stripe.position.y = 28;
+    rocket.add(stripe);
+    // Startturm
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(6, 100, 6), new THREE.MeshStandardMaterial({ color: 0xc03020, metalness: 0.5, roughness: 0.5 }));
+    tower.position.set(-24, 50, Z);
+    g.add(tower);
+    for (let y = 15; y < 100; y += 20) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(14, 2, 2), tower.material);
+      arm.position.set(-17, y, Z);
+      g.add(arm);
+    }
+    const glow = new THREE.PointLight(0xffa040, 0, 260, 1.3);
+    glow.position.set(0, 0, Z + 10);
+    g.add(glow);
+    this.rocket = { rocket, glow, vy: 0, Z };
+
+    const label = makeTextSprite("ZIEL", 10);
+    label.position.set(0, 110, 0);
+    g.add(label);
+    this.goalRing = new THREE.Mesh(
+      new THREE.RingGeometry(16, 18, 48).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0xffc040, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }),
+    );
+    this.goalRing.position.y = 0.6;
+    g.add(this.goalRing);
+  }
+
   // Siegertreppchen aus Stein: 2 – 1 – 3. Im Ziel leuchtet der erreichte Platz.
   buildGoalPodium(goal) {
     const g = new THREE.Group();
@@ -6028,23 +7651,60 @@ export class World3D {
     if (!this.spikeViews || !spikes.length) return;
     if (!this.spikeMat) {
       // Zahlenland: Eiszapfen, Steinzeit: Stalaktiten aus Fels
-      this.spikeMat = this.theme.stone
+      this.spikeMat = this.theme.spikeLook === "lavarock"
+        ? new THREE.MeshStandardMaterial({ color: 0x3a1a0a, emissive: 0xff5010, emissiveIntensity: 0.9, roughness: 0.8, flatShading: true })
+        : this.theme.stone
         ? new THREE.MeshStandardMaterial({ color: 0x9a8070, roughness: 0.9, flatShading: true })
         : new THREE.MeshStandardMaterial({ color: 0xcfefff, emissive: 0x1a4a6a, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.9, envMap: this.envMap });
     }
     for (const sp of spikes) {
       let v = this.spikeViews.get(sp);
+      const lavaRock = this.theme.spikeLook === "lavarock";
+      if (this.theme.spikeLook === "lightning") {
+        this.updateLightningSpike(sp, v);
+        continue;
+      }
       if (!v) {
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(sp.w / 2 + 1, sp.h + 4, 8).rotateX(Math.PI), this.spikeMat);
+        let cone;
+        if (lavaRock) {
+          // glühender Lavabrocken, kommt vom Himmel (keine Halterung)
+          cone = new THREE.Mesh(new THREE.DodecahedronGeometry(9, 0), this.spikeMat);
+        } else {
+          cone = new THREE.Mesh(new THREE.ConeGeometry(sp.w / 2 + 1, sp.h + 4, 8).rotateX(Math.PI), this.spikeMat);
+          // Halterung: kleiner Brocken an der unsichtbaren "Decke"
+          const anchor = new THREE.Mesh(new THREE.DodecahedronGeometry(9, 0), this.spikeMat);
+          anchor.scale.set(1.4, 0.6, 1);
+          anchor.position.set(sp.x, wy(sp.y0) + 4, 0);
+          this.levelGroup.add(anchor);
+        }
         cone.castShadow = true;
         this.levelGroup.add(cone);
-        // Halterung: kleiner Eisbrocken an der unsichtbaren "Decke"
-        const anchor = new THREE.Mesh(new THREE.DodecahedronGeometry(9, 0), this.spikeMat);
-        anchor.scale.set(1.4, 0.6, 1);
-        anchor.position.set(sp.x, wy(sp.y0) + 4, 0);
-        this.levelGroup.add(anchor);
         v = { cone, broken: false };
         this.spikeViews.set(sp, v);
+      }
+      if (lavaRock) {
+        v.cone.rotation.x += 0.08;
+        v.cone.rotation.z += 0.05;
+        // Rauchspur im Fall
+        if (sp.state === "fall" && Math.random() < 0.8) {
+          this.particles.emit(sp.x, wy(sp.y + sp.h / 2) + 8, 0, (Math.random() - 0.5) * 0.5, 0.6, (Math.random() - 0.5) * 0.5, 30, 1, 0, 0.95, [1.3, 0.6, 0.25]);
+        }
+        // Vorwarnung: glühender Fleck am Boden, wo er einschlagen wird
+        if (!v.mark) {
+          v.mark = new THREE.Mesh(
+            new THREE.CircleGeometry(12, 20).rotateX(-Math.PI / 2),
+            new THREE.MeshBasicMaterial({ color: 0xff6020, transparent: true, opacity: 0, depthWrite: false }),
+          );
+          v.mark.position.set(sp.x, wy(sp.floorY) + 0.6, 0);
+          this.levelGroup.add(v.mark);
+        }
+        v.mark.material.opacity = sp.state === "fall" ? 0.6 : sp.state === "hang" && sp.timer < 50 ? 0.25 + Math.sin(sp.timer) * 0.15 : 0;
+        // Brocken erst sichtbar, wenn er fällt (kommt aus dem Himmel)
+        if (sp.state === "hang") {
+          v.cone.visible = false;
+          v.broken = false;
+          continue;
+        }
       }
       if (sp.state === "broken") {
         v.cone.visible = false;
@@ -6055,7 +7715,7 @@ export class World3D {
             this.particles.emit(
               sp.x, wy(sp.floorY) + 2, 0,
               Math.cos(a) * 2, 1 + Math.random() * 2, Math.sin(a) * 2,
-              30, 1, 0.12, 0.95, this.theme.stone ? TINT.sand : TINT.ice,
+              30, 1, 0.12, 0.95, this.theme.spikeLook === "lavarock" ? [1.4, 0.6, 0.2] : this.theme.stone ? TINT.sand : TINT.ice,
             );
           }
         }
@@ -6222,6 +7882,106 @@ export class World3D {
     v.root.rotation.y = lerp(v.root.rotation.y, e.facing === 1 ? -0.3 : Math.PI + 0.3, 0.2);
   }
 
+  // Blitzeinschlag: Vorwarnung (pulsierender Kreis am Boden), dann ein
+  // gezackter Blitz von den Wolken bis zum Boden, Funken und Lichtblitz
+  updateLightningSpike(sp, v) {
+    if (!v) {
+      const mark = new THREE.Mesh(
+        new THREE.RingGeometry(6, 14, 24).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: 0x9ae8ff, transparent: true, opacity: 0, depthWrite: false }),
+      );
+      mark.position.set(sp.x, wy(sp.floorY) + 0.7, 0);
+      this.levelGroup.add(mark);
+      const boltMat = new THREE.MeshBasicMaterial({ color: 0xf0fbff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+      const bolt = new THREE.Group();
+      this.levelGroup.add(bolt);
+      // kein eigenes Licht (zu viele Lichter sprengen den Shader) –
+      // der Einschlag lässt stattdessen die ganze Szene aufblitzen
+      v = { mark, bolt, boltMat, struck: false };
+      this.spikeViews.set(sp, v);
+    }
+    // Zickzack neu würfeln, damit jeder Blitz anders aussieht
+    const rebuild = () => {
+      while (v.bolt.children.length) {
+        const c = v.bolt.children.pop();
+        c.geometry.dispose();
+      }
+      const top = wy(sp.floorY) + 520;
+      const bottom = wy(sp.floorY);
+      let x = sp.x + (Math.random() - 0.5) * 40;
+      let y = top;
+      const n = 10;
+      for (let i = 0; i < n; i++) {
+        const ny = top - ((i + 1) / n) * (top - bottom);
+        const nx = i === n - 1 ? sp.x : sp.x + (Math.random() - 0.5) * 36;
+        const len = Math.hypot(nx - x, ny - y);
+        const seg = new THREE.Mesh(new THREE.BoxGeometry(3, len + 2, 3), v.boltMat);
+        seg.position.set((x + nx) / 2, (y + ny) / 2, 0);
+        seg.rotation.z = Math.atan2(x - nx, ny - y) + Math.PI;
+        v.bolt.add(seg);
+        x = nx;
+        y = ny;
+      }
+    };
+    if (sp.state === "hang") {
+      v.struck = false;
+      v.boltMat.opacity = 0;
+      const warn = sp.timer < 60;
+      v.mark.material.opacity = warn ? 0.35 + Math.sin(sp.timer * 0.6) * 0.3 : 0;
+      v.mark.scale.setScalar(warn ? 1 + (60 - sp.timer) / 60 : 1);
+      return;
+    }
+    // Fallphase + Einschlag: Blitz steht kurz, flackert, verblasst
+    if (!v.struck) {
+      v.struck = true;
+      rebuild();
+      this.stormFlash = 1;
+      for (let i = 0; i < 30; i++) {
+        const a = Math.random() * Math.PI * 2;
+        this.particles.emit(sp.x, wy(sp.floorY) + 2, 0, Math.cos(a) * 3, 1 + Math.random() * 3, Math.sin(a) * 3, 24, 1, 0.12, 0.95, [0.8, 1.1, 1.4]);
+      }
+    }
+    const k = sp.state === "broken" ? sp.timer / 30 : 1;
+    v.boltMat.opacity = k * (0.6 + Math.random() * 0.4);
+    v.mark.material.opacity = 0;
+  }
+
+  // Blitzschüsse von Funki: leuchtende Kugel mit knisterndem Schweif
+  updateBolts(bolts, now) {
+    if (!this.boltViews) this.boltViews = new Map();
+    const seen = new Set();
+    for (const b of bolts) {
+      let v = this.boltViews.get(b);
+      if (!v) {
+        const g = new THREE.Group();
+        const core = new THREE.Mesh(new THREE.SphereGeometry(4, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        g.add(core);
+        const halo = makeSunSprite("rgba(255,255,220,1)", "rgba(255,230,90,0.6)", "rgba(120,220,255,0.15)");
+        halo.scale.set(40, 40, 1);
+        g.add(halo);
+        this.levelGroup.add(g);
+        v = { g, halo };
+        this.boltViews.set(b, v);
+      }
+      seen.add(b);
+      v.g.position.set(b.x, wy(b.y), 0);
+      v.halo.scale.setScalar(36 + Math.random() * 12);
+      for (let i = 0; i < 2; i++) {
+        this.particles.emit(b.x - Math.sign(b.vx) * 6, wy(b.y) + (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 6, -b.vx * 0.05, (Math.random() - 0.5) * 1.5, (Math.random() - 0.5), 14, 1, 0, 0.9, [1.3, 1.2, 0.5]);
+      }
+    }
+    for (const [b, v] of this.boltViews) {
+      if (seen.has(b)) continue;
+      // Einschlag: Funkenkranz
+      for (let i = 0; i < 18; i++) {
+        const a = (i / 18) * Math.PI * 2;
+        this.particles.emit(v.g.position.x, v.g.position.y, 0, Math.cos(a) * 2.5, Math.sin(a) * 2.5, (Math.random() - 0.5) * 2, 20, 1, 0.05, 0.92, [1.3, 1.2, 0.5]);
+      }
+      this.levelGroup.remove(v.g);
+      this.boltViews.delete(b);
+    }
+  }
+
   // Minus-Monster: runder Klumpen mit Zackenkamm, böse Augen, "−" als Mund
   makeMinusMonster() {
     const root = new THREE.Group();
@@ -6363,7 +8123,10 @@ export class World3D {
       if (!v) {
         const look = this.theme.enemyLook;
         v =
-          look === "stone" ? this.makeStoneEnemy(e.kind || "critter")
+          look === "storm" ? (e.fly ? this.makeWolki() : this.makeRockCrab())
+          : look === "dino" ? (e.fly ? this.makeFlyerEnemy() : this.makeRaptor())
+          : look === "knubbel" ? this.makeKnubbel()
+          : look === "stone" ? this.makeStoneEnemy(e.kind || "critter")
           : look === "windup" ? this.makeWindup()
           : look === "scorpion" ? this.makeScorpion()
           : look === "minus" ? this.makeMinusMonster()
@@ -6386,6 +8149,16 @@ export class World3D {
               v.windup ? 24 : 40, v.windup ? 1 : 0.8, v.windup ? 0.14 : 0.08, 0.96, v.windup ? TINT.spark : TINT.sand,
             );
           }
+          // Knubbel: Comic-Sternchen kreisen
+          if (v.knubbel) {
+            for (let i = 0; i < 12; i++) {
+              const a = (i / 12) * Math.PI * 2;
+              this.particles.emit(
+                cx + Math.cos(a) * 14, wy(e.y) + 28, Math.sin(a) * 14,
+                Math.cos(a) * 0.8, 1.2, Math.sin(a) * 0.8, 50, 1, 0.02, 0.97, [1.4, 1.3, 0.4],
+              );
+            }
+          }
         }
         v.spin += 0.35 * Math.sign(e.vx || 1);
         v.root.rotation.z = -v.spin;
@@ -6394,6 +8167,49 @@ export class World3D {
       }
       if (v.stoneKind) {
         this.updateStoneEnemy(e, v);
+        continue;
+      }
+      if (v.wolki) {
+        // schwebt (Höhe kommt aus game.js), Regen tropft, ab und zu Funken
+        v.root.position.y = wy(e.y + e.h / 2) - 10;
+        v.body.rotation.z = Math.sin(performance.now() / 500 + e.x) * 0.1;
+        v.root.rotation.y = lerp(v.root.rotation.y, e.facing === 1 ? -0.3 : Math.PI + 0.3, 0.1);
+        if (Math.random() < 0.3) {
+          this.particles.emit(cx + (Math.random() - 0.5) * 20, v.root.position.y + 2, (Math.random() - 0.5) * 10, 0, -2, 0, 20, 0.7, 0.05, 1, [0.7, 0.9, 1.2]);
+        }
+        if (Math.random() < 0.03) {
+          for (let i = 0; i < 6; i++) this.particles.emit(cx, v.root.position.y, 0, (Math.random() - 0.5) * 3, -Math.random() * 3, 0, 12, 1, 0, 0.9, [1.3, 1.2, 0.5]);
+        }
+        continue;
+      }
+      if (v.crab) {
+        v.phase += Math.abs(e.vx) * 0.45;
+        v.legs.forEach((l, i) => (l.rotation.x = (i % 2 ? 1 : -1) * (0.6 + Math.sin(v.phase + i) * 0.35)));
+        v.body.position.y = Math.abs(Math.sin(v.phase)) * 1;
+        v.root.rotation.y = lerp(v.root.rotation.y, e.facing === 1 ? -0.3 : Math.PI + 0.3, 0.2);
+        continue;
+      }
+      if (v.raptor) {
+        // Flitzer: schnelle Schritte, Kopf nickt, Maul schnappt
+        v.phase += Math.abs(e.vx) * 0.35;
+        v.legs.forEach((l, i) => (l.rotation.z = Math.sin(v.phase + i * Math.PI) * 0.7));
+        v.body.position.y = Math.abs(Math.sin(v.phase)) * 1.5;
+        v.head.rotation.z = Math.sin(v.phase * 2) * 0.08;
+        v.jaw.rotation.z = -Math.abs(Math.sin(v.phase * 0.5)) * 0.4;
+        v.root.rotation.y = lerp(v.root.rotation.y, e.facing === 1 ? -0.3 : Math.PI + 0.3, 0.2);
+        continue;
+      }
+      if (v.flyer) {
+        const flap = Math.sin(performance.now() / 120 + e.x * 0.1) * 0.7;
+        v.p.wings[0].rotation.x = flap;
+        v.p.wings[1].rotation.x = -flap;
+        v.root.position.y = wy(e.y + e.h / 2);
+        v.root.rotation.y = lerp(v.root.rotation.y, e.facing === 1 ? -0.3 : Math.PI + 0.3, 0.1);
+        continue;
+      }
+      if (v.knubbel) {
+        v.phase += Math.abs(e.vx) * 0.25;
+        this.animateKnubbel(v, e.facing, Math.abs(e.vx));
         continue;
       }
       if (v.minus) {
@@ -6448,6 +8264,21 @@ export class World3D {
     this.trophy = null;
     this.equals = null;
     this.podium = null;
+    this.rocket = null;
+    this.nest = null;
+    this.tower = null;
+    if (this.theme.goal === "tower") {
+      this.buildGoalTower(goal);
+      return;
+    }
+    if (this.theme.goal === "nest") {
+      this.buildGoalNest(goal);
+      return;
+    }
+    if (this.theme.goal === "rocket") {
+      this.buildGoalRocket(goal);
+      return;
+    }
     if (this.theme.goal === "podium") {
       this.buildGoalPodium(goal);
       return;
@@ -6548,7 +8379,7 @@ export class World3D {
   }
 
   // ── Pro Frame ────────────────────────────────────────────
-  render({ player, gameState, keys = {}, enemies = [], spikes = [], numberState = null, stone = null }) {
+  render({ player, gameState, keys = {}, enemies = [], spikes = [], numberState = null, stone = null, chaser = null, charge = null, bolts = null }) {
     if (!this.levelGroup || !player) return;
     const now = performance.now();
 
@@ -6575,6 +8406,10 @@ export class World3D {
     this.updatePlayer(player, gameState, keys);
     this.updateEnemies(enemies);
     this.updateSpikes(spikes);
+    this.updateTRex(chaser, now);
+    if (charge && this.avatar === this.funki) this.funki.state = charge;
+    if (bolts) this.updateBolts(bolts, now);
+    this.updateStorm(now);
     this.updateTrampolines();
     if (this.theme.trail) {
       this.trail.update(
@@ -6647,6 +8482,18 @@ export class World3D {
         this.avatar.kickSquash(0.2);
         this.shake = Math.min(4, this.prevVy * 0.3);
         if (t.pad) t.glow = 1;
+        if (t.geyser) {
+          // Fontäne: Wasser schießt mit dem Spieler nach oben
+          for (let i = 0; i < 60; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const rr = Math.random() * 10;
+            this.particles.emit(
+              cx + Math.cos(a) * rr, feetY, Math.sin(a) * rr,
+              Math.cos(a) * 0.5, 4 + Math.random() * 5, Math.sin(a) * 0.5,
+              40 + Math.random() * 20, 0.95, 0.18, 0.99, [0.8, 1.05, 1.25],
+            );
+          }
+        }
         if (this.theme.spinFx) {
           // Spinjitzu: Figur wirbelt zweimal um sich selbst, Wirbelsturm steigt auf
           this.avatar.triggerSpin(42, 2);
@@ -6854,11 +8701,26 @@ export class World3D {
   }
 
   updateTrampolines() {
+    // Förderbänder laufen: Textur verschieben, Rollen drehen
+    for (const b of this.belts || []) {
+      b.tex.offset.x -= (b.speed / 32) * (b.tex.repeat.x / (b.w / 32));
+      for (const r of b.rollers) r.rotation.z -= b.speed * 0.25;
+    }
     for (const t of this.trampolines) {
       // gedämpfte Feder: das Tuch schwingt nach dem Abprallen aus
       t.deflV += -t.defl * 0.28;
       t.deflV *= 0.82;
       t.defl += t.deflV;
+      if (t.geyser) {
+        // ständig aufsteigender Dampf
+        if (Math.random() < 0.35) {
+          this.particles.emit(
+            t.g.position.x + (Math.random() - 0.5) * t.p.w * 0.6, t.g.position.y + 2, (Math.random() - 0.5) * 20,
+            (Math.random() - 0.5) * 0.2, 0.6 + Math.random() * 0.5, 0, 60, 0.6, -0.004, 0.98,
+          );
+        }
+        continue;
+      }
       if (t.carpet) {
         // Schweben + Wellen (immer), Durchbiegen beim Aufprall
         const now = performance.now() / 1000 + t.ph;
@@ -6970,6 +8832,65 @@ export class World3D {
           (Math.random() - 0.5) * 0.6, 1.5 + Math.random() * 2, (Math.random() - 0.5) * 0.6,
           50, 1, -0.01, 0.99, [1.2, 0.95, 0.4],
         );
+      }
+    }
+    if (this.tower) {
+      const tw = this.tower;
+      tw.orb.material.emissiveIntensity = 0.5 + Math.sin(t * 3) * 0.2 + (done ? 2 : 0);
+      if (done) {
+        tw.t++;
+        // Blitz flackert ein paar Mal, dann wandern Energie-Ringe nach unten
+        tw.boltMat.opacity = tw.t < 50 ? (Math.random() < 0.6 ? 1 : 0.2) : Math.max(0, 1 - (tw.t - 50) / 30);
+        if (tw.t === 1) this.stormFlash = 1;
+        tw.light.intensity = 2 + tw.boltMat.opacity * 6;
+        tw.rings.forEach((r, i) => {
+          const k = ((tw.t / 40 + i / 3) % 1);
+          r.position.y = 95 - k * 90;
+          r.material.opacity = 0.8 * (1 - k);
+        });
+      } else {
+        tw.t = 0;
+        tw.boltMat.opacity = 0;
+        tw.light.intensity = 1 + Math.sin(t * 3) * 0.3;
+        tw.rings.forEach((r) => (r.material.opacity = 0));
+      }
+    }
+    if (this.nest) {
+      const n = this.nest;
+      n.hatch = done ? Math.min(1, n.hatch + 0.012) : 0;
+      // Eier wackeln, im Ziel springt die Schale auf und das Baby schaut heraus
+      n.eggs.forEach((e, i) => (e.egg.rotation.x = Math.sin(t * (done ? 14 : 3) + i * 2) * (done ? 0.15 : 0.04)));
+      const top = n.eggs[2].top;
+      const k = clamp((n.hatch - 0.3) / 0.3, 0, 1);
+      top.position.set(k * 5, k * 10, 0);
+      top.rotation.z = -k * 1.2;
+      n.baby.visible = n.hatch > 0.35;
+      n.baby.position.y = 2 + clamp((n.hatch - 0.35) / 0.3, 0, 1) * 6;
+      n.baby.rotation.z = Math.sin(t * 6) * 0.2;
+    }
+    if (this.rocket) {
+      const r = this.rocket;
+      const gp = this.goalGroup.position;
+      if (done) {
+        r.vy += 0.05;
+        r.rocket.position.y += r.vy;
+        r.glow.intensity = 4;
+        r.glow.position.y = r.rocket.position.y;
+        if (r.rocket.position.y < 700) {
+          for (let i = 0; i < 4; i++) {
+            this.particles.emit(
+              gp.x + (Math.random() - 0.5) * 8, gp.y + r.rocket.position.y, r.Z + (Math.random() - 0.5) * 8,
+              (Math.random() - 0.5) * 1.2, -2.5 - Math.random() * 2, (Math.random() - 0.5) * 1.2,
+              34, 1, 0, 0.95, [1.3, 0.75, 0.3],
+            );
+          }
+        }
+      } else {
+        // leises Vorglühen der Triebwerke
+        r.glow.intensity = 0.6 + Math.sin(t * 6) * 0.3;
+        if (Math.random() < 0.2) {
+          this.particles.emit(gp.x + (Math.random() - 0.5) * 10, gp.y + 2, r.Z, (Math.random() - 0.5) * 0.4, 0.3, 0, 30, 0.6, -0.005, 0.97);
+        }
       }
     }
     if (this.podium) {
@@ -7142,6 +9063,8 @@ export class World3D {
       sg.mesh.instanceMatrix.needsUpdate = true;
     }
     for (const g of this.gears) g.m.rotation.z += g.w;
+    this.updateLab(now);
+    this.updateJungle(now);
     if (this.campfire && Math.random() < 0.5) {
       const c = this.campfire;
       this.particles.emit(

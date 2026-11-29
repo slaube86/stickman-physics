@@ -1165,6 +1165,24 @@ export class UI {
       ctx.lineTo(x + p.w, y);
       ctx.stroke();
 
+      // Förderband: kleine Pfeile in Laufrichtung, die mitwandern
+      if (p.conveyor) {
+        const dir = Math.sign(p.conveyor);
+        const off = ((Date.now() / 16) * Math.abs(p.conveyor)) % 20;
+        ctx.save();
+        ctx.lineWidth = 1;
+        ctx.globalAlpha = 0.6;
+        for (let ax = 6; ax < p.w - 6; ax += 20) {
+          const px = x + (dir > 0 ? (ax + off) % (p.w - 6) : p.w - 6 - ((ax + off) % (p.w - 6)));
+          ctx.beginPath();
+          ctx.moveTo(px - dir * 3, y + 3);
+          ctx.lineTo(px + dir * 2, y + 6);
+          ctx.lineTo(px - dir * 3, y + 9);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
       if (p.surface === "ice") {
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
