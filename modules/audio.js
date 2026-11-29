@@ -200,6 +200,220 @@ const SCHWERELOS = {
   },
 };
 
+// ─── "Mondtempel" (Level 7, Ninja-Tempel) ───────────────────
+// D-Moll mit Eb-Farbe (wie die japanische Miyako-bushi-Skala),
+// 78 BPM, 8 Takte. Koto-artige Zupftöne mit Tonbeugung, Taiko-Trommeln,
+// Holzblock statt Snare.
+//   Dm9 | Bbmaj7 | Gm9 | Asus4 | Dm7 | Ebmaj7#11 | Bbmaj9 | Asus4 A7
+const TEMPLE_CHANGES = {
+  top: [[0, 64], [4, 65], [12, 64], [16, 69], [20, 70], [24, 69], [32, 64]],
+  v2: [[0, 60], [4, 62], [16, 65], [20, 67], [24, 65], [28, 64], [32, 60]],
+  v3: [[0, 57], [8, 58], [12, 57], [16, 60], [20, 62], [30, 61], [32, 57]],
+  bass: [[0, 50], [4, 46], [8, 43], [12, 45], [16, 50], [20, 51], [24, 46], [28, 45], [32, 50]],
+};
+
+const MONDTEMPEL = {
+  bpm: 78,
+  beats: 32,
+  voices: [TEMPLE_CHANGES.top, TEMPLE_CHANGES.v2, TEMPLE_CHANGES.v3, TEMPLE_CHANGES.bass].map((c) => glidesFrom(c, 1.3)),
+  wave: "triangle", // weicher, flötenartiger als Sägezahn
+  detune: 6,
+  filter: 1800,
+  voiceGain: 0.07,
+  bassGain: 0.06,
+  reverb: 0.55,
+  reverbSeconds: 3.4,
+  swing: 0.1,
+  // Taiko: tiefe Schläge auf 1 und "und von 3", Kante auf der 4
+  taiko: { 0: 1, 10: 0.7, 11: 0.45, 14: 0.35 },
+  kick: {},
+  snare: {},
+  rim: { 8: 0.8 },
+  hats: { open: -1, levels: [0.25, 0.14, 0.06] },
+  fill: false,
+  bells: {
+    timbre: "koto",
+    level: 0.09,
+    patterns: [
+      [[0, 2, 12], [2, 1, 12], [4, 0, 12], [7, 1, 24], [10, 0, 24]],
+      [[0, 0, 24], [3, 1, 12], [6, 2, 12], [12, 0, 12], [14, 1, 12]],
+      [[0, 2, 12], [2, 1, 12], [4, 0, 12], [6, 0, 24], [8, 1, 24], [11, 0, 12]],
+      [[4, 0, 24], [10, 1, 24]],
+    ],
+  },
+};
+
+// ─── "Uhrwerk" (Level 8, Clockwork Cog) ─────────────────────
+// G-Moll, 92 BPM, 8 Takte. Spieluhr-Arpeggios in 16teln, ein
+// Tick-Tack auf jedem Schlag, am Ende ein D7(b9), das zurück zieht.
+//   Gm | Ebmaj7 | Cm7 | D7 | Gm/Bb | Ebmaj7 | Am7b5 | D7sus4 D7b9
+const CLOCK_CHANGES = {
+  top: [[0, 70], [4, 74], [8, 72], [16, 70], [20, 74], [24, 72], [32, 70]],
+  v2: [[0, 67], [12, 66], [16, 67], [30, 66], [32, 67]],
+  v3: [[0, 62], [8, 63], [12, 62], [24, 63], [28, 62], [30, 63], [32, 62]],
+  bass: [[0, 43], [4, 51], [8, 48], [12, 50], [16, 46], [20, 51], [24, 45], [28, 50], [32, 43]],
+};
+
+const UHRWERK = {
+  bpm: 92,
+  beats: 32,
+  voices: [CLOCK_CHANGES.top, CLOCK_CHANGES.v2, CLOCK_CHANGES.v3, CLOCK_CHANGES.bass].map((c) => glidesFrom(c, 0.8)),
+  filter: 1500,
+  voiceGain: 0.05,
+  swing: 0,
+  clock: 0.7, // Tick-Tack auf jedem Schlag
+  kick: { 0: 0.75, 8: 0.45 },
+  snare: { 12: 0.45 },
+  hats: { open: -1, levels: [0.2, 0.12, 0.08] },
+  fill: false,
+  bells: {
+    level: 0.06,
+    patterns: [
+      [[0, 2, 12], [2, 1, 12], [4, 0, 12], [6, 1, 12], [8, 2, 24], [10, 1, 24], [12, 0, 24], [14, 1, 12]],
+      [[0, 0, 12], [3, 1, 12], [6, 2, 12], [8, 0, 24], [11, 1, 12], [14, 2, 12]],
+    ],
+  },
+};
+
+// ─── "Wüstenwind" (Level 9, Persische Wüste) ────────────────
+// Hijaz-Tonleiter auf D (D Eb F# G A Bb C) – die übermäßige Sekunde
+// Eb–F# klingt typisch orientalisch. 84 BPM, 8 Takte. Gezupfte Töne
+// mit Tonbeugung wie auf einer Oud, Darbuka-Rhythmus Maqsum:
+// Dum (tief) und Tek (hell) – D T . T D . T .
+//   D | Eb | D | Cm | Gm | Eb | Cm | D
+const DESERT_CHANGES = {
+  top: [[0, 69], [4, 70], [8, 69], [12, 67], [16, 70], [24, 67], [28, 66], [32, 69]],
+  v2: [[0, 66], [4, 67], [8, 66], [12, 63], [16, 67], [24, 63], [28, 62], [32, 66]],
+  v3: [[0, 62], [4, 63], [8, 62], [12, 60], [16, 62], [20, 63], [24, 60], [28, 57], [32, 62]],
+  bass: [[0, 50], [4, 51], [8, 50], [12, 48], [16, 43], [20, 51], [24, 48], [28, 50]],
+};
+
+const WUESTENWIND = {
+  bpm: 84,
+  beats: 32,
+  voices: [DESERT_CHANGES.top, DESERT_CHANGES.v2, DESERT_CHANGES.v3, DESERT_CHANGES.bass].map((c) => glidesFrom(c, 1.2)),
+  filter: 1400,
+  voiceGain: 0.045,
+  reverb: 0.45,
+  reverbSeconds: 3.2,
+  swing: 0.18,
+  wobble: 4,
+  // Darbuka: Dum über die Taiko-Stimme, Tek über den Rimshot
+  taiko: { 0: 0.7, 8: 0.6 },
+  rim: { 2: 0.7, 6: 0.5, 12: 0.8, 14: 0.35 },
+  kick: {},
+  snare: {},
+  hats: { open: -1, levels: [0.18, 0.1, 0.05] },
+  fill: false,
+  bells: {
+    timbre: "koto",
+    level: 0.085,
+    patterns: [
+      [[0, 0, 12], [1, 1, 12], [2, 0, 12], [4, 2, 12], [7, 0, 12], [10, 1, 24], [12, 0, 24]],
+      [[0, 2, 12], [3, 1, 12], [4, 0, 12], [6, 1, 12], [8, 0, 24], [14, 1, 12]],
+      [[2, 0, 12], [4, 1, 12], [6, 2, 12], [8, 1, 12], [10, 0, 12], [11, 1, 12], [12, 0, 24]],
+      [[0, 0, 24], [8, 1, 24]],
+    ],
+  },
+};
+
+// ─── "Halfpipe" (Level 10, Skatepark) ───────────────────────
+// Lo-fi-Hip-Hop in E-Moll, 88 BPM, viel Swing, leises Vinyl-Knistern,
+// gezupfte Gitarren-Töne. Der Bass fällt in Quinten (Am → D → G → C …).
+//   Am9 | D9 | Gmaj9 | Cmaj9 | F#m7b5 | B7 | Em9 | A7
+const SKATE_CHANGES = {
+  top: [[0, 71], [4, 69], [12, 71], [16, 69], [24, 66], [28, 67], [32, 71]],
+  v2: [[0, 67], [4, 66], [12, 67], [16, 64], [20, 63], [24, 62], [28, 61], [32, 67]],
+  v3: [[0, 60], [8, 59], [12, 64], [16, 60], [20, 59], [28, 57], [32, 60]],
+  bass: [[0, 45], [4, 50], [8, 43], [12, 48], [16, 42], [20, 47], [24, 40], [28, 45]],
+};
+
+const HALFPIPE = {
+  bpm: 88,
+  beats: 32,
+  voices: [SKATE_CHANGES.top, SKATE_CHANGES.v2, SKATE_CHANGES.v3, SKATE_CHANGES.bass].map((c) => glidesFrom(c)),
+  filter: 1300,
+  swing: 0.36,
+  crackle: 0.03,
+  kick: { 0: 1, 7: 0.5, 10: 0.9 },
+  snare: { 4: 1, 12: 1, 15: 0.2 },
+  bells: {
+    timbre: "pluck",
+    level: 0.06,
+    patterns: [
+      [[0, 2, 12], [3, 1, 12], [6, 0, 12], [10, 1, 24]],
+      [[2, 0, 12], [6, 1, 12], [8, 2, 12], [11, 0, 24], [14, 1, 12]],
+    ],
+  },
+};
+
+// ─── "Zahlenreise" (Level 11, Zahlenland) ───────────────────
+// C-Dur, 104 BPM, fröhlich. Der Bass steigt Schritt für Schritt hinab
+// (C – B – A – G – F – E), die Glocken zählen in Läufen nach oben.
+//   C | G/B | Am | Em/G | F | C/E | Dm7 | G7
+const NUMBER_CHANGES = {
+  top: [[0, 67], [8, 69], [12, 67], [16, 69], [20, 67], [24, 69], [28, 71], [32, 67]],
+  v2: [[0, 64], [4, 62], [8, 64], [12, 59], [16, 65], [20, 64], [24, 65], [32, 64]],
+  v3: [[0, 60], [4, 59], [8, 57], [12, 55], [16, 57], [20, 55], [24, 57], [28, 55], [32, 60]],
+  bass: [[0, 48], [4, 47], [8, 45], [12, 43], [16, 41], [20, 40], [24, 50], [28, 43], [32, 48]],
+};
+
+const ZAHLENREISE = {
+  bpm: 104,
+  beats: 32,
+  voices: [NUMBER_CHANGES.top, NUMBER_CHANGES.v2, NUMBER_CHANGES.v3, NUMBER_CHANGES.bass].map((c) => glidesFrom(c, 0.7)),
+  filter: 2000,
+  voiceGain: 0.045,
+  swing: 0.12,
+  kick: { 0: 1, 8: 0.8 },
+  snare: { 4: 0.9, 12: 0.9 },
+  bells: {
+    level: 0.075,
+    // aufwärts zählen: 1-2-3 über die Akkordtöne
+    patterns: [
+      [[0, 2, 12], [2, 1, 12], [4, 0, 12], [6, 2, 24], [8, 1, 24], [10, 0, 24]],
+      [[0, 2, 12], [4, 1, 12], [8, 0, 12], [12, 0, 24]],
+    ],
+  },
+};
+
+// ─── "Steinzeit" (Level 12) ─────────────────────────────────
+// D-Dorisch, 80 BPM, urtümlich: Taiko-Trommeln, klackende Stöcke,
+// eine Marimba wie aus klingenden Steinen (Lithophon).
+//   Dm | C | Bb | Am | Dm7 | F | Gm | A
+const STONE_CHANGES = {
+  top: [[0, 69], [4, 67], [8, 65], [12, 64], [16, 72], [24, 70], [28, 69]],
+  v2: [[0, 65], [4, 64], [8, 62], [12, 60], [16, 65], [20, 69], [24, 67], [28, 64], [32, 65]],
+  v3: [[0, 62], [4, 60], [8, 58], [12, 57], [16, 62], [20, 65], [24, 62], [28, 61], [32, 62]],
+  bass: [[0, 50], [4, 48], [8, 46], [12, 45], [16, 50], [20, 53], [24, 43], [28, 45], [32, 50]],
+};
+
+const STEINZEIT = {
+  bpm: 80,
+  beats: 32,
+  voices: [STONE_CHANGES.top, STONE_CHANGES.v2, STONE_CHANGES.v3, STONE_CHANGES.bass].map((c) => glidesFrom(c)),
+  wave: "triangle",
+  filter: 1300,
+  voiceGain: 0.06,
+  reverb: 0.5,
+  reverbSeconds: 3.6, // Höhlenhall
+  swing: 0.15,
+  taiko: { 0: 1, 6: 0.45, 8: 0.8, 11: 0.4 },
+  rim: { 4: 0.6, 12: 0.7, 14: 0.3 },
+  kick: {},
+  snare: {},
+  hats: { open: -1, levels: [0.15, 0.08, 0.04] },
+  fill: false,
+  bells: {
+    timbre: "marimba",
+    level: 0.12,
+    patterns: [
+      [[0, 0, 12], [3, 1, 12], [6, 2, 12], [8, 0, 12], [10, 1, 12], [14, 2, 24]],
+      [[0, 2, 12], [2, 1, 12], [4, 0, 12], [7, 0, 24], [12, 1, 12]],
+    ],
+  },
+};
+
 const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
 export class AudioManager {
@@ -380,6 +594,12 @@ export class AudioManager {
       junkyard: () => this._playGlideSong(SERENADE),
       voxel: () => this._playGlideSong(BLOCKWELT),
       moon: () => this._playGlideSong(SCHWERELOS),
+      temple: () => this._playGlideSong(MONDTEMPEL),
+      uhrwerk: () => this._playGlideSong(UHRWERK),
+      wuestenwind: () => this._playGlideSong(WUESTENWIND),
+      halfpipe: () => this._playGlideSong(HALFPIPE),
+      zahlenreise: () => this._playGlideSong(ZAHLENREISE),
+      steinzeit: () => this._playGlideSong(STEINZEIT),
     };
 
     const melodyFn = melodies[theme] || melodies.normal;
@@ -920,6 +1140,8 @@ export class AudioManager {
       hats: { open: 14, levels: [0.75, 0.5, 0.22] },
       fill: true,
       bells: null,
+      taiko: {},
+      clock: 0,
       wobble: 0,
       crackle: 0,
       ...song,
@@ -1210,6 +1432,102 @@ export class AudioManager {
       o.stop(t + 0.2);
     };
 
+    // Marimba / Lithophon: weicher Anschlag, Grundton + 4. Partialton,
+    // klingt kurz und hölzern-steinig aus
+    const marimba = (t, midi, level) => {
+      const f = midiToFreq(midi);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(level, t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + 0.7);
+      g.connect(out);
+      g.connect(reverb);
+      for (const [mult, amp, dec] of [[1, 1, 0.7], [4, 0.35, 0.12]]) {
+        const o = ctx.createOscillator();
+        const og = ctx.createGain();
+        o.type = "sine";
+        o.frequency.value = f * mult;
+        og.gain.setValueAtTime(amp, t);
+        og.gain.exponentialRampToValueAtTime(0.001, t + dec);
+        o.connect(og);
+        og.connect(g);
+        o.start(t);
+        o.stop(t + 0.75);
+      }
+    };
+
+    // Uhr-Tick: kurzes, hölzern-metallisches Klicken (Tick hoch, Tack tief)
+    const tick = (t, vel, high) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(high ? 2600 : 1700, t);
+      g.gain.setValueAtTime(0.22 * vel, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.035);
+      o.connect(g);
+      g.connect(out);
+      o.start(t);
+      o.stop(t + 0.04);
+      noiseHit(t, "bandpass", high ? 5000 : 3500, 2, 0.12 * vel, 0.02, out);
+    };
+
+    // Koto: gezupfte Saite, Ton wird nach dem Anschlag leicht hochgebeugt
+    // und sinkt zurück (typische Verzierung), dazu ein heller Anschlag
+    const koto = (t, midi, level) => {
+      const f = midiToFreq(midi);
+      const o = ctx.createOscillator();
+      const o2 = ctx.createOscillator();
+      const lp = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      o.type = "triangle";
+      o2.type = "sawtooth";
+      for (const osc of [o, o2]) {
+        osc.frequency.setValueAtTime(f, t);
+        osc.frequency.setValueAtTime(f, t + 0.12);
+        osc.frequency.linearRampToValueAtTime(f * 1.03, t + 0.22);
+        osc.frequency.linearRampToValueAtTime(f, t + 0.45);
+      }
+      const g2 = ctx.createGain();
+      g2.gain.value = 0.35;
+      lp.type = "lowpass";
+      lp.Q.value = 3;
+      lp.frequency.setValueAtTime(f * 8, t);
+      lp.frequency.exponentialRampToValueAtTime(f * 1.5, t + 0.35);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(level, t + 0.002);
+      g.gain.exponentialRampToValueAtTime(level * 0.3, t + 0.12);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + 1.1);
+      o.connect(lp);
+      o2.connect(g2);
+      g2.connect(lp);
+      lp.connect(g);
+      g.connect(out);
+      g.connect(reverb);
+      for (const osc of [o, o2]) {
+        osc.start(t);
+        osc.stop(t + 1.15);
+      }
+    };
+
+    // Taiko: tiefer, fellartiger Schlag (Sinus mit Tonabfall + dumpfes Rauschen)
+    const taiko = (t, vel) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(110, t);
+      o.frequency.exponentialRampToValueAtTime(52, t + 0.25);
+      g.gain.setValueAtTime(0.9 * vel, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
+      o.connect(g);
+      g.connect(out);
+      g.connect(reverb);
+      o.start(t);
+      o.stop(t + 0.75);
+      noiseHit(t, "lowpass", 600, 0.8, 0.35 * vel, 0.12, out);
+      duck.gain.setTargetAtTime(1 - 0.3 * vel, t, 0.01);
+      duck.gain.setTargetAtTime(1, t + 0.08, 0.18);
+    };
+
     // 16tel-Raster mit Swing; zu Beginn ein Intro nur mit Pad
     const STEP = BEAT / 4;
     const SWING = STEP * H.swing;
@@ -1235,6 +1553,8 @@ export class AudioManager {
 
         if (!intro) {
           if (H.kick[s]) kick(t, H.kick[s]);
+          if (H.taiko[s]) taiko(t, H.taiko[s]);
+          if (H.clock && s % 4 === 0) tick(t, H.clock, (s / 4) % 2 === 0);
           if (H.snare[s]) snare(t, H.snare[s]);
           if (H.rim[s]) rim(t, H.rim[s]);
           // kleiner Snare-Wirbel vor dem Neustart der Akkordfolge
@@ -1255,7 +1575,7 @@ export class AudioManager {
           for (const [bs, vi, oct] of pattern) {
             if (bs !== s) continue;
             const midi = pitchAt(voices[vi], inLoop / 4) + oct;
-            const play = { pluck, pixel }[H.bells.timbre] || bell;
+            const play = { pluck, pixel, koto, marimba }[H.bells.timbre] || bell;
             play(t, midi, H.bells.level * (0.7 + Math.random() * 0.3));
           }
         }

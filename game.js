@@ -11,10 +11,10 @@ import {
   JUMP_FORCE,
   DEFAULT_GRAVITY,
 } from "./modules/physics.js?v=40";
-import { loadLevel, getTotalLevels } from "./modules/level.js?v=40";
-import { LearnSystem } from "./modules/learn.js?v=40";
+import { loadLevel, getTotalLevels } from "./modules/level.js?v=46";
+import { LearnSystem } from "./modules/learn.js?v=41";
 import { UI, setupTouchControls } from "./modules/ui.js?v=40";
-import { AudioManager } from "./modules/audio.js?v=40";
+import { AudioManager } from "./modules/audio.js?v=46";
 
 // ─── Canvas Setup ──────────────────────────────────────────
 const canvas = document.getElementById("gameCanvas");
@@ -49,6 +49,24 @@ const keys = {
 };
 let currentLevelId = 1;
 let maxLevelUnlocked = 1;
+
+// Fragen/Lernkarten an- oder abschaltbar (Menü, Taste F), eigener Speicher-Schlüssel
+let questionsOn = true;
+try {
+  questionsOn = localStorage.getItem("stickmanQuestions") !== "off";
+} catch {
+  // localStorage nicht verfügbar
+}
+function toggleQuestions() {
+  questionsOn = !questionsOn;
+  try {
+    localStorage.setItem("stickmanQuestions", questionsOn ? "on" : "off");
+  } catch {
+    // ignorieren
+  }
+}
+// Schalter-Fläche im Menü (für Klick/Touch)
+const QUESTION_BTN = { x: GAME_W / 2 - 95, y: 258, w: 190, h: 28 };
 let level = null;
 let player = null;
 let camera = 0;
@@ -110,7 +128,7 @@ learnSystem.onAnswer = (correct) => {
 // (oder ohne WebGL) einfach in 2D weiterläuft.
 let world3d = null;
 let use3D = false;
-import("./modules/render3d.js?v=12")
+import("./modules/render3d.js?v=23")
   .then((m) => {
     world3d = new m.World3D(document.getElementById("game-container"), canvas);
     // Level wurde gestartet, bevor 3D fertig geladen war → jetzt umschalten
@@ -236,6 +254,9 @@ function startLevel(id) {
   colorStones = (level.colorStones || []).map((s) => ({ ...s, used: false }));
   tint = null;
   ui.setBowVisible(!!level.bow);
+  // Fragen aus: ?-Markierungen gelten als erledigt (unsichtbar, keine Karte)
+  learnSystem.enabled = questionsOn;
+  if (!questionsOn) level.learnTriggers.forEach((t) => (t.triggered = true));
   use3D = !!(world3d && level.view === "3d");
   if (use3D) world3d.build(level);
   audio.startMusic(level.music || level.theme);
@@ -274,6 +295,8 @@ document.addEventListener("keydown", (e) => {
       startLevel(currentLevelId);
     }
   }
+  // F = Fragen an/aus (nur im Menü)
+  if (e.code === "KeyF" && gameState === "menu") toggleQuestions();
   // L = Level-Auswahl
   if (e.code === "KeyL") {
     if (gameState === "menu" || gameState === "playing") {
@@ -508,6 +531,16 @@ canvas.addEventListener("click", (e) => {
     return;
   }
 
+  if (gameState === "menu") {
+    const rect = canvas.getBoundingClientRect();
+    const cx = (e.clientX - rect.left) * (GAME_W / rect.width);
+    const cy = (e.clientY - rect.top) * (GAME_H / rect.height);
+    const b = QUESTION_BTN;
+    if (cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h) {
+      toggleQuestions();
+      return;
+    }
+  }
   if (gameState === "menu" || gameState === "gameOver") {
     startLevel(currentLevelId);
   }
@@ -1167,7 +1200,7 @@ function update(dt) {
         (level.items?.length || 0) * 50 +
         (level.enemies || []).filter((e) => !e.arrowProof).length * 20 +
         (level.colorStones?.length || 0) * 15 +
-        (level.learnTriggers?.length || 0) * 25;
+        (questionsOn ? level.learnTriggers?.length || 0 : 0) * 25;
       const quote = maxPoints > 0 ? earned / maxPoints : 0;
       if (quote >= 0.9 && hits === 0) placement = 1;
       else if (quote >= 0.6) placement = 2;
@@ -1318,12 +1351,34 @@ function render() {
 // 3D-Frame: Szene rendert WebGL, das 2D-Canvas liegt transparent darüber
 // und zeigt nur noch HUD-Elemente und Overlays.
 function render3D() {
-  world3d.render({ player, gameState, keys });
+  world3d.render({
+    player,
+    gameState,
+    keys,
+    enemies,
+    spikes,
+    numberState: level.numberMode ? { value: playerNumber, invincible, hitTimer } : null,
+    stone:
+      level.theme === "stoneage"
+        ? {
+            flipAngle,
+            gravitySign,
+            sticky: hasStickyShoes,
+            hitTimer,
+            onLadder,
+            arrows,
+            items,
+            tint,
+            placement,
+          }
+        : null,
+  });
 
   drawFloatTexts((x, y) => world3d.project(x, y));
 
   ui.updateHUD(score, `Level ${level.id}: ${level.name}`);
   ui.drawPhysicsInfo(ctx, player);
+  if (level.numberMode) ui.drawNumberHUD(ctx, playerNumber, invincible);
 
   if (gameState === "levelComplete") drawLevelComplete();
 }
@@ -1410,6 +1465,15 @@ function drawMenu() {
   // Stickman Vorschau
   const demoStick = new Stickman(GAME_W / 2 - 12, 200);
   demoStick.draw(ctx);
+
+  // Schalter: Fragen an/aus
+  const b = QUESTION_BTN;
+  ctx.strokeStyle = questionsOn ? "#fff" : "#555";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(b.x, b.y, b.w, b.h);
+  ctx.fillStyle = questionsOn ? "#fff" : "#888";
+  ctx.font = "14px sans-serif";
+  ctx.fillText(`Fragen: ${questionsOn ? "AN" : "AUS"}  (F)`, GAME_W / 2, b.y + 19);
 
   // Start-Hinweis
   const blink = Math.sin(Date.now() / 500) > 0;

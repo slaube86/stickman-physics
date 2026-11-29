@@ -336,6 +336,8 @@ export const LEVELS = [
     id: 8,
     name: "Clockwork Cog",
     theme: "clockwork",
+    view: "3d", // Uhrturm von innen in 3D (Physik bleibt 2D)
+    music: "uhrwerk", // "Uhrwerk" – Spieluhr mit Tick-Tack
     spawnX: 50,
     spawnY: 300,
     platforms: [
@@ -399,6 +401,8 @@ export const LEVELS = [
     id: 9,
     name: "Persische Wüste",
     theme: "desert",
+    view: "3d", // Wüste bei Sonnenuntergang in 3D (Physik bleibt 2D)
+    music: "wuestenwind", // "Wüstenwind" – Hijaz-Tonleiter, Oud, Darbuka
     spawnX: 50,
     spawnY: 300,
     platforms: [
@@ -451,6 +455,8 @@ export const LEVELS = [
     id: 10,
     name: "Skatepark",
     theme: "skatepark",
+    view: "3d", // Skatepark in der Abenddämmerung in 3D (Physik bleibt 2D)
+    music: "halfpipe", // "Halfpipe" – Lo-fi-Hip-Hop
     spawnX: 50,
     spawnY: 310,
     platforms: [
@@ -522,6 +528,8 @@ export const LEVELS = [
     id: 11,
     name: "Zahlenland",
     theme: "numbers",
+    view: "3d", // Zahlenland in 3D (Physik bleibt 2D)
+    music: "zahlenreise", // "Zahlenreise" – Glockenspiel zählt nach oben
     spawnX: 50,
     spawnY: 300,
     numberMode: true,       // Spieler ist eine Ziffer, Münzen lassen sie wachsen
@@ -597,6 +605,8 @@ export const LEVELS = [
     id: 12,
     name: "Steinzeit",
     theme: "stoneage",
+    view: "3d", // Steinzeit-Höhle in 3D (Physik bleibt 2D)
+    music: "steinzeit", // "Steinzeit" – Trommeln, Stein-Marimba
     spawnX: 60,
     spawnY: 280,
     enemyMode: "hit", // Gegner stoßen zurück und kosten einen Treffer, töten aber nicht
@@ -738,6 +748,9 @@ export const LEVELS = [
     id: 7,
     name: "Ninjago Tempel",
     theme: "ninjago",
+    view: "3d", // Tempelberg bei Nacht in 3D (Physik bleibt 2D)
+    look3d: "temple", // eigener Ninja, Strohpuppen, Glockenschrein
+    music: "temple", // "Mondtempel"
     spawnX: 50,
     spawnY: 300,
     platforms: [

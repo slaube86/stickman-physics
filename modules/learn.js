@@ -233,6 +233,7 @@ const FACTS = {
 export class LearnSystem {
   constructor() {
     this.shownFacts = new Set();
+    this.enabled = true; // false = keine Karten (Menü-Option "Fragen")
     this.cardElement = document.getElementById("learn-card");
     this.cardIcon = this.cardElement.querySelector(".card-icon");
     this.cardTitle = this.cardElement.querySelector(".card-title");
@@ -251,7 +252,7 @@ export class LearnSystem {
   }
 
   triggerFact(factId, callback) {
-    if (this.shownFacts.has(factId) || this.isShowing) return false;
+    if (!this.enabled || this.shownFacts.has(factId) || this.isShowing) return false;
 
     const fact = FACTS[factId];
     if (!fact) return false;
