@@ -510,6 +510,40 @@ const GEWITTER = {
   },
 };
 
+// ─── "Geheimwelt" (Geheimes Bau-Level) ───────────────────────
+// F-Lydisch, 66 BPM, ruhig und verträumt – nur Klangflächen und
+// vereinzelte Glockentöne, kein Schlagzeug. Zum Bauen und Entdecken.
+//   Fmaj7 | G6 | Am7 | Cmaj9/E | Dm9 | Bbmaj7 | Fmaj7/A | Gsus2
+const SECRET_CHANGES = {
+  top: [[0, 69], [4, 71], [8, 72], [12, 74], [16, 72], [20, 69], [24, 69], [28, 69], [32, 69]],
+  v2: [[0, 64], [4, 64], [8, 64], [12, 67], [16, 65], [20, 65], [24, 65], [28, 67], [32, 64]],
+  v3: [[0, 60], [4, 62], [8, 60], [12, 59], [16, 60], [20, 62], [24, 60], [28, 62], [32, 60]],
+  bass: [[0, 41], [4, 43], [8, 45], [12, 40], [16, 38], [20, 46], [24, 45], [28, 43], [32, 41]],
+};
+
+const GEHEIMWELT = {
+  bpm: 66,
+  beats: 32,
+  voices: [SECRET_CHANGES.top, SECRET_CHANGES.v2, SECRET_CHANGES.v3, SECRET_CHANGES.bass].map((c) => glidesFrom(c, 1.6)),
+  wave: "triangle",
+  detune: 8,
+  filter: 1400,
+  voiceGain: 0.06,
+  reverb: 0.6,
+  reverbSeconds: 4,
+  swing: 0,
+  introSteps: 0,
+  kick: {},
+  snare: {},
+  hats: { open: -1, levels: [0, 0, 0] },
+  fill: false,
+  bells: {
+    timbre: "marimba",
+    level: 0.08,
+    patterns: [[[0, 0, 12], [6, 1, 12]], [[4, 2, 24]], [[0, 1, 12], [10, 0, 24]], []],
+  },
+};
+
 const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
 export class AudioManager {
@@ -604,6 +638,45 @@ export class AudioManager {
     env.connect(this.sfxGain);
     osc.start(t);
     osc.stop(t + 0.15);
+  }
+
+  // Geheimwelt: Block abbauen (kurzes Knirschen) und setzen (dumpfes Klopfen)
+  playBreak() {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const buf = ctx.createBuffer(1, ctx.sampleRate * 0.12, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    const n = ctx.createBufferSource();
+    n.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = 900 + Math.random() * 500;
+    bp.Q.value = 1.2;
+    const g = ctx.createGain();
+    g.gain.value = 0.5;
+    n.connect(bp);
+    bp.connect(g);
+    g.connect(this.sfxGain);
+    n.start(t);
+  }
+
+  playPlace() {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(220, t);
+    o.frequency.exponentialRampToValueAtTime(110, t + 0.08);
+    g.gain.setValueAtTime(0.35, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+    o.connect(g);
+    g.connect(this.sfxGain);
+    o.start(t);
+    o.stop(t + 0.13);
   }
 
   // Blitzschuss: knisterndes Zischen, das schnell nach unten fällt
@@ -813,6 +886,7 @@ export class AudioManager {
       laborchaos: () => this._playGlideSong(LABORCHAOS),
       urzeit: () => this._playGlideSong(URZEIT),
       gewitter: () => this._playGlideSong(GEWITTER),
+      geheimwelt: () => this._playGlideSong(GEHEIMWELT),
     };
 
     const melodyFn = melodies[theme] || melodies.normal;
@@ -1773,7 +1847,7 @@ export class AudioManager {
           // kleiner Snare-Wirbel vor dem Neustart der Akkordfolge
           if (H.fill && lastBar && s >= 13) snare(t, 0.25 + (s - 13) * 0.15);
         }
-        if (step >= 16) {
+        if (step >= 16 && H.hats.levels[0] > 0) {
           const lv = H.hats.levels;
           if (s === H.hats.open) hat(t, 0.8, true);
           else hat(t, s % 4 === 0 ? lv[0] : s % 2 === 0 ? lv[1] : lv[2], false);

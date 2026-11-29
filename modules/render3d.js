@@ -102,6 +102,9 @@ function fadingEdges(geo, bottomY, topY, bottomBrightness, opacity = 1) {
   return new THREE.LineSegments(edges, mat);
 }
 
+// Geheimwelt: Block-Id → Material-Name (siehe modules/secretworld.js)
+const BLOCK_TEX = [null, "grass", "dirt", "stone", "log", "plank", "leaves", "sand", "brick", "ice", "snow", "jelly", "bedrock", "gold"];
+
 // Stimmung je Level-Theme: Hintergrund/Nebel, Licht, Kulisse
 const THEMES = {
   normal: {
@@ -346,6 +349,24 @@ THEMES.storm = {
   avatar: "funki",
   enemyLook: "storm",
   goal: "tower",
+};
+
+// Geheimwelt: offene Blockwelt zum Bauen (Überraschung in Level 5).
+// Himmel wird beim Graben in die Tiefe dunkel.
+THEMES.sandbox = {
+  bg: 0x9fd6ff,
+  fog: [900, 2600],
+  hemi: [0xffffff, 0x5a6a4a, 1.1],
+  sun: [0xfff4e0, 2.3],
+  rim: [0xbfe0ff, 0.7],
+  grid: [0x000000, 0x000000],
+  noGrid: true,
+  rock: { top: 0x2a2a2a, side: 0x141414, edge: 0xffffff },
+  backdrop: "sandbox",
+  voxel: true,
+  sandbox: true,
+  avatar: "miner",
+  dynamicSky: { lowY: -320, highY: 40, low: 0x0c0c16, high: 0x9fd6ff },
 };
 
 THEMES.junkyard = {
@@ -2965,6 +2986,7 @@ export class World3D {
     this.trex = null;
     this.stormFx = null;
     this.stormFlash = 0;
+    this.sb = null;
     this.boltViews = new Map();
 
     this.buildBackdrop(level);
@@ -3934,7 +3956,8 @@ export class World3D {
     this.steamVents = [];
     this.caravan = null;
     this.oasisWater = null;
-    if (this.theme.backdrop === "storm") this.buildStorm(level);
+    if (this.theme.backdrop === "sandbox") this.buildSandboxSky(level);
+    else if (this.theme.backdrop === "storm") this.buildStorm(level);
     else if (this.theme.backdrop === "jungle") this.buildJungle(level);
     else if (this.theme.backdrop === "lab") this.buildLab(level);
     else if (this.theme.backdrop === "cave") this.buildCave(level);
@@ -4595,6 +4618,149 @@ export class World3D {
       prints.push(m);
     }
     this.footprints = { prints, next: 0, dist: 0, side: 1 };
+  }
+
+  // ── Geheimwelt ───────────────────────────────────────────
+  // Himmel mit Sonne und Würfelwolken; die Blöcke selbst baut buildSandbox
+  buildSandboxSky(level) {
+    const rnd = seeded(4711);
+    const W = level.worldWidth;
+    const sun = new THREE.Mesh(new THREE.BoxGeometry(120, 120, 4), new THREE.MeshBasicMaterial({ color: 0xfff6c0, fog: false }));
+    sun.position.set(W * 0.5, 1100, -2400);
+    this.levelGroup.add(sun);
+    const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, transparent: true, opacity: 0.9 });
+    for (let i = 0; i < 30; i++) {
+      const g = new THREE.Group();
+      const n = 3 + Math.floor(rnd() * 4);
+      for (let k = 0; k < n; k++) {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(60 + rnd() * 50, 20, 40 + rnd() * 30), cloudMat);
+        b.position.set(k * 45, (rnd() - 0.5) * 8, (rnd() - 0.5) * 20);
+        g.add(b);
+      }
+      g.position.set(-600 + rnd() * (W + 1200), 520 + rnd() * 260, -400 - rnd() * 900);
+      g.userData.speed = 0.1 + rnd() * 0.15;
+      this.levelGroup.add(g);
+      this.clouds.push(g);
+    }
+    // ferne Blockberge
+    const hillMat = new THREE.MeshStandardMaterial({ color: 0x6a9a5a, roughness: 1 });
+    for (let i = 0; i < 24; i++) {
+      const h = 120 + rnd() * 380;
+      const w = 160 + rnd() * 260;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w * 0.6), hillMat);
+      m.position.set(-800 + rnd() * (W + 1600), h / 2 - 60, -1500 - rnd() * 700);
+      this.levelGroup.add(m);
+    }
+    this.sb = null; // Blöcke folgen im ersten Frame (braucht die Welt)
+  }
+
+  // Alle Blöcke als InstancedMesh pro Material. Vorne die festen Blöcke
+  // (Tiefe 2 Blöcke), dahinter eine dunklere Rückwand überall dort, wo
+  // beim Betreten Erde war – so sehen gegrabene Höhlen wie Höhlen aus.
+  buildSandbox(world) {
+    const T = this.voxTex;
+    const std = (map, o = {}) => new THREE.MeshStandardMaterial({ map, roughness: 0.9, ...o });
+    if (!this.sb) {
+      const M = this.voxMats;
+      const mats = {
+        grass: M.grass,
+        dirt: M.dirt,
+        stone: M.stone,
+        log: M.log,
+        plank: M.plank,
+        leaves: M.leaves,
+        sand: M.sand,
+        brick: M.brick,
+        ice: std(T.ice, { roughness: 0.1, transparent: true, opacity: 0.55, envMap: this.envMap }),
+        snow: M.snow,
+        jelly: M.jelly,
+        bedrock: std(T.stone, { color: 0x3a3a42 }),
+        gold: std(T.stone, { color: 0xffe070, emissive: 0x4a3000 }),
+        wall: std(T.dirt, { color: 0x5a5a5a }),
+      };
+      // Rückwand: oberste feste Zeile je Spalte beim Betreten
+      const bgTop = [];
+      // (Baumstämme und Blätter zählen nicht – hinter Bäumen ist Himmel)
+      for (let c = 0; c < 240; c++) {
+        let r = 0;
+        while (r < 63 && [0, 4, 6].includes(world.grid[r * 240 + c])) r++;
+        bgTop.push(r + 1);
+      }
+      const cursor = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(20.6, 20.6, 40.6)),
+        new THREE.LineBasicMaterial({ color: 0xffffff }),
+      );
+      this.levelGroup.add(cursor);
+      this.sb = { mats, meshes: [], bgTop, version: -1, cursor };
+    }
+    const sb = this.sb;
+    for (const m of sb.meshes) {
+      this.levelGroup.remove(m);
+      m.geometry.dispose();
+    }
+    sb.meshes = [];
+    const S = 20;
+    const lists = {};
+    const wall = [];
+    for (let r = 0; r < 64; r++) {
+      for (let c = 0; c < 240; c++) {
+        const id = world.grid[r * 240 + c];
+        const x = c * S + S / 2;
+        const y = wy(world.cellY(r)) - S / 2;
+        if (id) {
+          const tex = BLOCK_TEX[id];
+          (lists[tex] = lists[tex] || []).push({ x, y, z: 0, sx: S, sy: S, sz: S * 2 });
+        } else if (r >= sb.bgTop[c]) {
+          wall.push({ x, y, z: -S * 1.5, s: S, shade: 0.45 });
+        }
+      }
+    }
+    for (const k in lists) {
+      const mesh = this.addVoxels(lists[k], sb.mats[k], { shadow: k !== "ice" });
+      if (mesh) sb.meshes.push(mesh);
+    }
+    const wm = this.addVoxels(wall, sb.mats.wall, { shadow: false, tint: true });
+    if (wm) sb.meshes.push(wm);
+    sb.version = world.version;
+  }
+
+  updateSandbox(sandbox) {
+    if (!sandbox || !this.theme.sandbox) return;
+    if (!this.sb || this.sb.version !== sandbox.world.version) this.buildSandbox(sandbox.world);
+    const cur = sandbox.cursor;
+    const cb = this.sb.cursor;
+    cb.visible = !!cur;
+    if (cur) {
+      cb.position.set(cur.c * 20 + 10, wy(sandbox.world.cellY(cur.r)) - 10, 0);
+      cb.material.color.setHex(cur.ok ? 0xffffff : 0xff5050);
+    }
+  }
+
+  // Abbau-Effekt: Krümel in der Farbe des Blocks
+  sandboxBurst(c, r, block) {
+    const col = new THREE.Color(block ? block.color : "#888");
+    const tint = [col.r * 1.3, col.g * 1.3, col.b * 1.3];
+    const x = c * 20 + 10;
+    const y = wy(-300 + r * 20) - 10;
+    for (let i = 0; i < 18; i++) {
+      this.particles.emit(
+        x + (Math.random() - 0.5) * 16, y + (Math.random() - 0.5) * 16, (Math.random() - 0.5) * 30,
+        (Math.random() - 0.5) * 2, 1 + Math.random() * 2, (Math.random() - 0.5) * 2,
+        30, 0.9, 0.12, 0.96, tint,
+      );
+    }
+  }
+
+  // Bildschirm (−1…1) → Spielkoordinaten auf der Spielebene z = 0
+  unproject(nx, ny) {
+    if (!this._ray) {
+      this._ray = new THREE.Raycaster();
+      this._plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+      this._hit = new THREE.Vector3();
+    }
+    this._ray.setFromCamera(new THREE.Vector2(nx, ny), this.camera);
+    if (!this._ray.ray.intersectPlane(this._plane, this._hit)) return null;
+    return { x: this._hit.x, y: GAME_H - this._hit.y };
   }
 
   // Gewitterwald: dunkle Tannen, leuchtende Pilze und Kristalle,
@@ -8379,7 +8545,7 @@ export class World3D {
   }
 
   // ── Pro Frame ────────────────────────────────────────────
-  render({ player, gameState, keys = {}, enemies = [], spikes = [], numberState = null, stone = null, chaser = null, charge = null, bolts = null }) {
+  render({ player, gameState, keys = {}, enemies = [], spikes = [], numberState = null, stone = null, chaser = null, charge = null, bolts = null, sandbox = null }) {
     if (!this.levelGroup || !player) return;
     const now = performance.now();
 
@@ -8409,6 +8575,7 @@ export class World3D {
     this.updateTRex(chaser, now);
     if (charge && this.avatar === this.funki) this.funki.state = charge;
     if (bolts) this.updateBolts(bolts, now);
+    this.updateSandbox(sandbox);
     this.updateStorm(now);
     this.updateTrampolines();
     if (this.theme.trail) {
@@ -9179,7 +9346,7 @@ export class World3D {
       targetY = this.lastGroundY + (feetY - this.lastGroundY) * 0.4;
     }
     // Obergrenze hoch genug für Turm-Level (z. B. Blockwelt-Gipfel bei ~900)
-    targetY = clamp(targetY, -30, 4000);
+    targetY = clamp(targetY, this.theme.sandbox ? -620 : -30, 4000);
 
     const done = gameState === "levelComplete";
     const lookTarget = done ? 0 : clamp(p.vx * 26, -95, 95) + p.facing * 35;

@@ -14,7 +14,8 @@ import {
 import { loadLevel, getTotalLevels } from "./modules/level.js?v=49";
 import { LearnSystem } from "./modules/learn.js?v=44";
 import { UI, setupTouchControls } from "./modules/ui.js?v=41";
-import { AudioManager } from "./modules/audio.js?v=49";
+import { AudioManager } from "./modules/audio.js?v=51";
+import { SecretWorld, BLOCKS, HOTBAR, S as BLOCK, TOP as WORLD_TOP, BOTTOM as WORLD_BOTTOM, WORLD_W, BEDROCK } from "./modules/secretworld.js?v=2";
 
 // ─── Canvas Setup ──────────────────────────────────────────
 const canvas = document.getElementById("gameCanvas");
@@ -79,6 +80,104 @@ let enemies = []; // aktive Gegner im aktuellen Level
 let spikes = []; // fallende Eiszapfen (Zahlenland)
 let chaser = null; // T-Rex, der den Spieler jagt (Dino-Insel)
 let charge = 0; // elektrische Ladung (Gewitterwald): Münzen laden, Blitze verbrauchen
+
+// ─── Geheimwelt (Überraschung in Level 5) ──────────────────
+// Wer im Blockwelt-Level abstürzt, fällt in eine offene Blockwelt zum Bauen.
+let secret = null; // SecretWorld (wird beim ersten Absturz erzeugt)
+let hotbarSel = 1; // gewählter Hotbar-Platz (0 = Spitzhacke)
+let cursorCell = null; // Zelle unter der Maus {c, r, ok}
+let mouseGame = null; // Mausposition in Spielkoordinaten
+let secretIntro = 0; // Bilder für die Entdeckungs-Einblendung
+let saveTimer = 0;
+const REACH = 6 * BLOCK; // Reichweite beim Bauen
+
+function secretDiscovered() {
+  try {
+    return localStorage.getItem("stickmanSecretFound") === "1";
+  } catch {
+    return false;
+  }
+}
+
+function startSecretWorld() {
+  if (!secret) secret = new SecretWorld();
+  const first = !secretDiscovered();
+  try {
+    localStorage.setItem("stickmanSecretFound", "1");
+  } catch {
+    // ignorieren
+  }
+  const c = secret.spawnC;
+  startLevel(0, {
+    id: 0,
+    name: "Geheimwelt",
+    theme: "minecraft",
+    look3d: "sandbox",
+    view: "3d",
+    music: "geheimwelt",
+    sandbox: true,
+    spawnX: c * BLOCK + 2,
+    spawnY: WORLD_TOP - 260, // fällt vom Himmel in die Welt
+    platforms: [],
+    coins: [],
+    learnTriggers: [],
+    enemies: [],
+    goal: { x: -99999, y: -99999, w: 1, h: 1 },
+    worldWidth: WORLD_W,
+    worldTop: WORLD_TOP - 300,
+    secret,
+  });
+  secretIntro = first ? 300 : 150;
+  secretIntroFirst = first;
+}
+let secretIntroFirst = false;
+
+// Zelle unter der Maus bestimmen + prüfen, ob sie in Reichweite ist
+function updateCursor() {
+  cursorCell = null;
+  if (!level || !level.sandbox || !mouseGame) return;
+  const { c, r } = secret.cellAt(mouseGame.x, mouseGame.y);
+  const cx = c * BLOCK + BLOCK / 2;
+  const cy = WORLD_TOP + r * BLOCK + BLOCK / 2;
+  const px = player.x + player.w / 2;
+  const py = player.y + player.h / 2;
+  const ok = Math.hypot(cx - px, cy - py) <= REACH;
+  cursorCell = { c, r, ok };
+}
+
+// Klick in der Geheimwelt: abbauen (Spitzhacke/Rechtsklick) oder setzen
+function useTool(breakIt) {
+  updateCursor();
+  if (!cursorCell || !cursorCell.ok) return;
+  const { c, r } = cursorCell;
+  const cur = secret.get(c, r);
+  const tool = HOTBAR[hotbarSel];
+  if (breakIt || tool === 0) {
+    if (!cur || cur === BEDROCK) return;
+    secret.set(c, r, 0);
+    audio.playBreak();
+    if (world3d) world3d.sandboxBurst(c, r, BLOCKS[cur]);
+  } else {
+    if (cur) return;
+    // nicht in die eigene Figur bauen
+    const bx = c * BLOCK;
+    const by = WORLD_TOP + r * BLOCK;
+    const pb = player.getBounds();
+    if (pb.x < bx + BLOCK && pb.x + pb.w > bx && pb.y < by + BLOCK && pb.y + pb.h > by) return;
+    // nur an andere Blöcke anbauen (wie im Vorbild)
+    const n = secret.get(c - 1, r) || secret.get(c + 1, r) || secret.get(c, r - 1) || secret.get(c, r + 1);
+    if (!n) return;
+    secret.set(c, r, tool);
+    audio.playPlace();
+  }
+  saveTimer = 60; // eine Sekunde nach der letzten Änderung speichern
+}
+
+function leaveSecretWorld() {
+  if (secret) secret.save();
+  audio.stopMusic();
+  gameState = "menu";
+}
 const MAX_CHARGE = 5;
 
 // ─── Zahlen-Modus (Level 11) ───────────────────────────────
@@ -131,7 +230,7 @@ learnSystem.onAnswer = (correct) => {
 // (oder ohne WebGL) einfach in 2D weiterläuft.
 let world3d = null;
 let use3D = false;
-import("./modules/render3d.js?v=29")
+import("./modules/render3d.js?v=31")
   .then((m) => {
     world3d = new m.World3D(document.getElementById("game-container"), canvas);
     // Level wurde gestartet, bevor 3D fertig geladen war → jetzt umschalten
@@ -177,15 +276,15 @@ function loadProgress() {
 }
 
 // ─── Level laden ───────────────────────────────────────────
-function startLevel(id) {
+function startLevel(id, data = null) {
   audio.init(); // AudioContext bei erster Interaktion starten
-  level = loadLevel(id);
+  level = data || loadLevel(id);
   if (!level) {
     gameState = "menu";
     audio.stopMusic();
     return;
   }
-  currentLevelId = id;
+  if (!data) currentLevelId = id;
   player = new Stickman(level.spawnX, level.spawnY);
   camera = 0;
   cameraY = 0;
@@ -319,8 +418,16 @@ document.addEventListener("keydown", (e) => {
   if (e.code === "Escape") {
     if (gameState === "levelSelect") {
       gameState = "menu";
+    } else if (gameState === "playing" && level && level.sandbox) {
+      leaveSecretWorld();
     }
   }
+  // Geheimwelt: 1–9 wählt den Hotbar-Platz, G öffnet sie aus dem Menü
+  if (gameState === "playing" && level && level.sandbox) {
+    const num = parseInt(e.key);
+    if (num >= 1 && num <= HOTBAR.length) hotbarSel = num - 1;
+  }
+  if (e.code === "KeyG" && gameState === "menu" && secretDiscovered()) startSecretWorld();
   // Zahlen 1-9 in Level-Auswahl
   if (gameState === "levelSelect") {
     const num = parseInt(e.key);
@@ -328,8 +435,8 @@ document.addEventListener("keydown", (e) => {
       startLevel(num);
     }
   }
-  // R = Kompletter Neustart
-  if (e.code === "KeyR") {
+  // R = Kompletter Neustart (in der Geheimwelt gesperrt – dort baut man)
+  if (e.code === "KeyR" && !(level && level.sandbox && gameState === "playing")) {
     resetAll();
   }
   // M = Mute/Unmute
@@ -563,6 +670,51 @@ canvas.addEventListener("click", (e) => {
     startLevel(currentLevelId);
   }
 });
+
+// ── Geheimwelt: Maus zum Bauen ─────────────────────────────
+function screenToGame(e) {
+  const rect = canvas.getBoundingClientRect();
+  const sx = ((e.clientX - rect.left) / rect.width) * GAME_W;
+  const sy = ((e.clientY - rect.top) / rect.height) * GAME_H;
+  if (use3D && world3d) return world3d.unproject((sx / GAME_W) * 2 - 1, 1 - (sy / GAME_H) * 2);
+  return { x: sx + camera, y: sy + cameraY };
+}
+function hotbarSlotAt(e) {
+  const rect = canvas.getBoundingClientRect();
+  const sx = ((e.clientX - rect.left) / rect.width) * GAME_W;
+  const sy = ((e.clientY - rect.top) / rect.height) * GAME_H;
+  const size = 30;
+  const x0 = GAME_W / 2 - (HOTBAR.length * (size + 4)) / 2;
+  const y0 = GAME_H - size - 10;
+  if (sy < y0 || sy > y0 + size) return -1;
+  const i = Math.floor((sx - x0) / (size + 4));
+  return i >= 0 && i < HOTBAR.length ? i : -1;
+}
+canvas.addEventListener("mousemove", (e) => {
+  if (level && level.sandbox) mouseGame = screenToGame(e);
+});
+canvas.addEventListener("pointerdown", (e) => {
+  if (!level || !level.sandbox || gameState !== "playing") return;
+  const slot = hotbarSlotAt(e);
+  if (slot >= 0) {
+    hotbarSel = slot;
+    return;
+  }
+  mouseGame = screenToGame(e);
+  useTool(e.button === 2);
+});
+canvas.addEventListener("contextmenu", (e) => {
+  if (level && level.sandbox) e.preventDefault();
+});
+canvas.addEventListener(
+  "wheel",
+  (e) => {
+    if (!level || !level.sandbox || gameState !== "playing") return;
+    e.preventDefault();
+    hotbarSel = (hotbarSel + (e.deltaY > 0 ? 1 : -1) + HOTBAR.length) % HOTBAR.length;
+  },
+  { passive: false },
+);
 
 setupTouchControls(keys);
 
@@ -1168,6 +1320,13 @@ function update(dt) {
     audio.playJump();
   }
 
+  // Geheimwelt: nur Blöcke um die Figur sind Kollisions-Plattformen
+  if (level.sandbox) {
+    level.platforms = secret.nearbyPlatforms(player.x + player.w / 2, player.y + player.h / 2);
+    if (saveTimer > 0 && --saveTimer === 0) secret.save();
+    if (secretIntro > 0) secretIntro--;
+  }
+
   // Physik
   // Level-spezifische Schwerkraft (z.B. Mond/Space)
   const baseGravity =
@@ -1175,6 +1334,8 @@ function update(dt) {
   const surface = getCurrentSurface(player, level.platforms);
   if (!climbing) {
     applyGravity(player, baseGravity * gravitySign);
+    // Geheimwelt: Fallgeschwindigkeit begrenzen, sonst fällt man durch einen Block
+    if (level.sandbox) player.vy = Math.min(player.vy, 14);
     applyFriction(player, surface);
     applyPosition(player);
   }
@@ -1241,7 +1402,7 @@ function update(dt) {
       targetCamY = player.y - GAME_H * (gravitySign === -1 ? 0.3 : 0.65);
     }
     cameraY += (targetCamY - cameraY) * 0.08;
-    cameraY = Math.max(level.worldTop, Math.min(0, cameraY));
+    cameraY = Math.max(level.worldTop, Math.min(level.sandbox ? WORLD_BOTTOM - GAME_H : 0, cameraY));
   }
 
   // Coins einsammeln
@@ -1345,16 +1506,118 @@ function update(dt) {
   }
 
   // Spieler fällt aus der Welt – kopfüber fällt er nach oben hinaus
-  const fellOut =
-    gravitySign === -1
+  const fellOut = level.sandbox
+    ? player.y > WORLD_BOTTOM + 200
+    : gravitySign === -1
       ? level.worldTop !== undefined &&
         player.y + player.h < level.worldTop - 20
       : player.y > GAME_H + 50;
-  if (fellOut) {
+  if (fellOut && level.sandbox) {
+    // kann eigentlich nicht passieren (Grundgestein) – sicherheitshalber zurück an den Start
+    player.x = secret.spawnC * BLOCK;
+    player.y = WORLD_TOP - 200;
+    player.vy = 0;
+  } else if (fellOut && level.id === 5 && !level.sandbox) {
+    // Überraschung: Wer im Blockwelt-Turm abstürzt, landet in der Geheimwelt
+    startSecretWorld();
+  } else if (fellOut) {
     gameState = "gameOver";
     audio.stopMusic();
     audio.playGameOver();
   }
+}
+
+// Geheimwelt ohne WebGL: Blöcke als farbige Kästchen
+function drawSandbox2D() {
+  const c0 = Math.max(0, Math.floor(camera / BLOCK));
+  const c1 = Math.ceil((camera + GAME_W) / BLOCK);
+  const r0 = Math.max(0, Math.floor((cameraY - WORLD_TOP) / BLOCK));
+  const r1 = Math.ceil((cameraY + GAME_H - WORLD_TOP) / BLOCK);
+  for (let r = r0; r <= r1; r++) {
+    for (let c = c0; c <= c1; c++) {
+      const id = secret.get(c, r);
+      if (!id) continue;
+      ctx.fillStyle = BLOCKS[id].color;
+      ctx.fillRect(c * BLOCK - camera, WORLD_TOP + r * BLOCK, BLOCK, BLOCK);
+    }
+  }
+  if (cursorCell) {
+    ctx.strokeStyle = cursorCell.ok ? "#fff" : "rgba(255,80,80,0.6)";
+    ctx.strokeRect(cursorCell.c * BLOCK - camera, WORLD_TOP + cursorCell.r * BLOCK, BLOCK, BLOCK);
+  }
+}
+
+// Geheimwelt: Hotbar unten, Hilfe, Entdeckungs-Einblendung
+function drawSandboxHUD() {
+  updateCursor();
+  const n = HOTBAR.length;
+  const size = 30;
+  const x0 = GAME_W / 2 - (n * (size + 4)) / 2;
+  const y0 = GAME_H - size - 10;
+  ctx.save();
+  ctx.fillStyle = "rgba(0,0,0,0.45)";
+  ctx.fillRect(x0 - 6, y0 - 6, n * (size + 4) + 8, size + 12);
+  for (let i = 0; i < n; i++) {
+    const x = x0 + i * (size + 4);
+    const id = HOTBAR[i];
+    if (id === 0) {
+      // Spitzhacke
+      ctx.strokeStyle = "#c8a070";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x + 8, y0 + size - 6);
+      ctx.lineTo(x + size - 8, y0 + 8);
+      ctx.stroke();
+      ctx.strokeStyle = "#b0b8c0";
+      ctx.beginPath();
+      ctx.arc(x + size - 8, y0 + 8, 11, Math.PI * 0.55, Math.PI * 1.25);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = BLOCKS[id].color;
+      ctx.fillRect(x + 4, y0 + 4, size - 8, size - 8);
+      ctx.strokeStyle = "rgba(0,0,0,0.4)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + 4.5, y0 + 4.5, size - 9, size - 9);
+    }
+    ctx.strokeStyle = i === hotbarSel ? "#fff" : "rgba(255,255,255,0.25)";
+    ctx.lineWidth = i === hotbarSel ? 2.5 : 1;
+    ctx.strokeRect(x, y0, size, size);
+    ctx.fillStyle = "rgba(255,255,255,0.7)";
+    ctx.font = "9px sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(String(i + 1), x + 2, y0 + 10);
+  }
+  const tool = HOTBAR[hotbarSel];
+  ctx.textAlign = "center";
+  ctx.font = "bold 11px sans-serif";
+  ctx.fillStyle = "#fff";
+  ctx.fillText(tool === 0 ? "Spitzhacke" : BLOCKS[tool].name, GAME_W / 2, y0 - 12);
+  ctx.font = "10px sans-serif";
+  ctx.fillStyle = "rgba(255,255,255,0.55)";
+  ctx.fillText("Klick: bauen/abbauen · Rechtsklick: abbauen · 1–9 / Mausrad: Block · ESC: speichern & zurück", GAME_W / 2, 16);
+
+  // Entdeckungs-Einblendung
+  if (secretIntro > 0) {
+    const t = secretIntro;
+    const a = Math.min(1, t / 40);
+    if (secretIntroFirst && t > 240) {
+      ctx.fillStyle = `rgba(255,255,255,${(t - 240) / 60})`;
+      ctx.fillRect(0, 0, GAME_W, GAME_H);
+    }
+    ctx.globalAlpha = a;
+    ctx.fillStyle = "#fff";
+    ctx.strokeStyle = "rgba(0,0,0,0.6)";
+    ctx.lineWidth = 4;
+    ctx.font = "bold 26px sans-serif";
+    const title = secretIntroFirst ? "Du hast die Geheimwelt entdeckt!" : "Zurück in der Geheimwelt";
+    ctx.strokeText(title, GAME_W / 2, 120);
+    ctx.fillText(title, GAME_W / 2, 120);
+    ctx.font = "14px sans-serif";
+    const sub = "Bau, was du willst – deine Welt wird gespeichert.";
+    ctx.strokeText(sub, GAME_W / 2, 146);
+    ctx.fillText(sub, GAME_W / 2, 146);
+  }
+  ctx.restore();
 }
 
 // Ladungsanzeige oben in der Mitte: fünf Blitz-Segmente
@@ -1453,6 +1716,7 @@ function render() {
   // Level-Elemente
   ctx.save();
   ctx.translate(0, -cameraY);
+  if (level.sandbox) drawSandbox2D();
   ui.drawPlatforms(ctx, level.platforms, camera);
   ui.drawCoins(ctx, level.coins, camera);
   ui.drawLearnTriggers(ctx, level.learnTriggers, camera);
@@ -1507,9 +1771,10 @@ function render() {
   ui.applyTint(ctx, tint);
 
   // HUD
-  ui.updateHUD(score, `Level ${level.id}: ${level.name}`);
+  ui.updateHUD(score, level.sandbox ? level.name : `Level ${level.id}: ${level.name}`);
   ui.drawPhysicsInfo(ctx, player);
   if (level.zapper) drawChargeHUD();
+  if (level.sandbox) drawSandboxHUD();
   if (level.numberMode) ui.drawNumberHUD(ctx, playerNumber, invincible);
 
   // Level Complete Overlay
@@ -1535,6 +1800,7 @@ function render3D() {
     numberState: level.numberMode ? { value: playerNumber, invincible, hitTimer } : null,
     chaser,
     charge: level.zapper ? { value: charge, max: MAX_CHARGE } : null,
+    sandbox: level.sandbox ? { world: secret, cursor: cursorCell, tool: HOTBAR[hotbarSel] } : null,
     bolts: level.zapper ? arrows : null,
     stone:
       level.theme === "stoneage"
@@ -1554,9 +1820,10 @@ function render3D() {
 
   drawFloatTexts((x, y) => world3d.project(x, y));
 
-  ui.updateHUD(score, `Level ${level.id}: ${level.name}`);
+  ui.updateHUD(score, level.sandbox ? level.name : `Level ${level.id}: ${level.name}`);
   ui.drawPhysicsInfo(ctx, player);
   if (level.zapper) drawChargeHUD();
+  if (level.sandbox) drawSandboxHUD();
   if (level.numberMode) ui.drawNumberHUD(ctx, playerNumber, invincible);
 
   if (gameState === "levelComplete") drawLevelComplete();
@@ -1672,10 +1939,14 @@ function drawMenu() {
   );
   ctx.fillText(`Level ${currentLevelId}  |  Score: ${score}`, GAME_W / 2, 370);
 
-  // Level-Auswahl Hinweis
+  // Level-Auswahl Hinweis (+ Geheimwelt, sobald entdeckt)
   ctx.fillStyle = "#888";
   ctx.font = "14px sans-serif";
-  ctx.fillText("L = Level auswählen", GAME_W / 2, 395);
+  ctx.fillText(
+    secretDiscovered() ? "L = Level auswählen  |  G = Geheimwelt" : "L = Level auswählen",
+    GAME_W / 2,
+    395,
+  );
 }
 
 function drawGameOver() {
